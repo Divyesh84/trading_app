@@ -2,8 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:trading_app/core/shared/entities/money.dart';
 import 'package:trading_app/core/services/database/key_value_store.dart';
-import 'package:trading_app/features/market/application/quote_store.dart';
-import 'package:trading_app/features/market/domain/stock.dart';
+import 'package:trading_app/features/market/data/repositories/market_repository_impl.dart';
 import 'package:trading_app/features/trading/application/portfolio_controller.dart';
 import 'package:trading_app/features/trading/data/portfolio_repository.dart';
 import 'package:trading_app/features/trading/domain/order.dart';
@@ -14,24 +13,24 @@ import '../../support/manual_market_feed.dart';
 
 void main() {
   late ManualMarketFeed feed;
-  late QuoteStore quotes;
+  late MarketRepositoryImpl market;
   late InMemoryKeyValueStore storage;
 
   PortfolioController launch() => PortfolioController(
         repository: PortfolioRepository(storage),
-        quotes: quotes,
+        market: market,
       )..load();
 
   setUp(() {
     feed = ManualMarketFeed();
     // Never flush to the UI: proves orders use the latest tick, not the
     // price currently painted.
-    quotes = QuoteStore(feed: feed, stocks: StockUniverse.all, scheduler: (_) {});
+    market = MarketRepositoryImpl(dataSource: feed, scheduler: (_) {});
     storage = InMemoryKeyValueStore();
   });
 
   tearDown(() async {
-    quotes.dispose();
+    await market.dispose();
     await feed.dispose();
   });
 

@@ -1,7 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:trading_app/features/market/application/quote_store.dart';
-import 'package:trading_app/features/market/data/market_data_feed.dart';
 import 'package:trading_app/features/trading/application/portfolio_controller.dart';
 import 'package:trading_app/features/watchlist/application/watchlist_controller.dart';
 
@@ -15,31 +13,25 @@ class AppSettings {
   void dispose() => showPerformanceOverlay.dispose();
 }
 
-/// The long-lived objects the screens use, reached through
-/// `AppScope.of(context)`. Built by `configureDependencies` (see
-/// `core/injector/injector.dart`), which owns their creation and wiring.
+/// The long-lived objects the screens still reach through
+/// `AppScope.of(context)` while the remaining features move to blocs. Built
+/// by `configureDependencies` (see `core/injector/injector.dart`). Prices and
+/// the feed already live in `QuotesBloc` and `MarketFeedCubit`.
 class AppServices {
   AppServices({
-    required this.feed,
-    required this.quotes,
     required this.watchlists,
     required this.portfolio,
   });
 
-  final MarketDataFeed feed;
-  final QuoteStore quotes;
   final WatchlistController watchlists;
   final PortfolioController portfolio;
   final AppSettings settings = AppSettings();
   final ValueNotifier<HomeTab> currentTab = ValueNotifier<HomeTab>(HomeTab.watchlist);
 
-  Future<void> dispose() async {
-    feed.stop();
-    quotes.dispose();
+  void dispose() {
     watchlists.dispose();
     portfolio.dispose();
     settings.dispose();
     currentTab.dispose();
-    await feed.dispose();
   }
 }

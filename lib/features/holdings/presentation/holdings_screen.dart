@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/app/app_scope.dart';
@@ -12,10 +13,11 @@ import 'package:trading_app/core/shared/widgets/empty_state.dart';
 import 'package:trading_app/core/shared/widgets/sheet_layout.dart';
 import 'package:trading_app/features/holdings/domain/holdings_sort.dart';
 import 'package:trading_app/features/holdings/domain/portfolio_summary.dart';
-import 'package:trading_app/features/market/application/quote_store.dart';
-import 'package:trading_app/features/market/domain/quote.dart';
+import 'package:trading_app/features/market/domain/entities/market_snapshot.dart';
+import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
 import 'package:trading_app/features/market/presentation/widgets/feed_status_button.dart';
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
+import 'package:trading_app/features/market/presentation/widgets/quote_builder.dart';
 import 'package:trading_app/features/trading/domain/holding.dart';
 import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
 import 'package:trading_app/features/trading/presentation/widgets/trade_fab.dart';
@@ -48,11 +50,7 @@ class _HoldingsScreenState extends State<HoldingsScreen> {
           ),
           floatingActionButton: const TradeFab(),
           body: SheetLayout(
-            header: HoldingsSummaryCard(
-              quotes: services.quotes,
-              holdings: holdings,
-              cash: portfolio.cash,
-            ),
+            header: HoldingsSummaryCard(holdings: holdings, cash: portfolio.cash),
             child: holdings.isEmpty
                 ? EmptyState(
                     icon: Icons.work_outline,
@@ -71,11 +69,7 @@ class _HoldingsScreenState extends State<HoldingsScreen> {
                       ),
                       const Divider(height: 1),
                       Expanded(
-                        child: HoldingsList(
-                          quotes: services.quotes,
-                          holdings: holdings,
-                          sort: _sort,
-                        ),
+                        child: HoldingsList(holdings: holdings, sort: _sort),
                       ),
                     ],
                   ),
@@ -92,12 +86,10 @@ class _HoldingsScreenState extends State<HoldingsScreen> {
 class HoldingsSummaryCard extends StatelessWidget {
   const HoldingsSummaryCard({
     super.key,
-    required this.quotes,
     required this.holdings,
     required this.cash,
   });
 
-  final QuoteStore quotes;
   final List<Holding> holdings;
   final Money cash;
 
@@ -114,10 +106,9 @@ class HoldingsSummaryCard extends StatelessWidget {
         color: theme.colorScheme.surface,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          child: ValueListenableBuilder<int>(
-            valueListenable: quotes.revision,
-            builder: (context, _, _) {
-              final summary = PortfolioSummary.of(holdings, (s) => quotes.displayed(s).ltp);
+          child: BlocBuilder<QuotesBloc, MarketSnapshot>(
+            builder: (context, snapshot) {
+              final summary = PortfolioSummary.of(holdings, snapshot.ltpOf);
               final pnlColor = colors.forAmount(summary.pnl);
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -316,20 +307,18 @@ class _SortBar extends StatelessWidget {
 
 /// The positions, in live sort order.
 ///
-/// The list listens to the price flush counter only to recompute the
-/// *order*; it calls setState only when that order actually changes (for
+/// The list listens to prices only to recompute the *order*; it calls
+/// setState only when that order actually changes (for
 /// example a row crossing from loss to gain under "P&L"). Rows update their
 /// own numbers from their own quote, and because rows are keyed by symbol,
 /// a re-sort moves existing rows rather than rebuilding them.
 class HoldingsList extends StatefulWidget {
   const HoldingsList({
     super.key,
-    required this.quotes,
     required this.holdings,
     required this.sort,
   });
 
-  final QuoteStore quotes;
   final List<Holding> holdings;
   final HoldingsSort sort;
 
@@ -343,31 +332,19 @@ class _HoldingsListState extends State<HoldingsList> {
   @override
   void initState() {
     super.initState();
-    _ordered = _sorted();
-    widget.quotes.revision.addListener(_onPrices);
+    _ordered = _sorted(context.read<QuotesBloc>().state);
   }
 
   @override
   void didUpdateWidget(covariant HoldingsList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.quotes != widget.quotes) {
-      oldWidget.quotes.revision.removeListener(_onPrices);
-      widget.quotes.revision.addListener(_onPrices);
-    }
-    _ordered = _sorted();
+    _ordered = _sorted(context.read<QuotesBloc>().state);
   }
 
-  @override
-  void dispose() {
-    widget.quotes.revision.removeListener(_onPrices);
-    super.dispose();
-  }
+  List<Holding> _sorted(MarketSnapshot prices) => widget.sort.apply(widget.holdings, prices.ltpOf);
 
-  List<Holding> _sorted() =>
-      widget.sort.apply(widget.holdings, (symbol) => widget.quotes.displayed(symbol).ltp);
-
-  void _onPrices() {
-    final next = _sorted();
+  void _onPrices(MarketSnapshot prices) {
+    final next = _sorted(prices);
     final unchanged = listEquals(
       [for (final h in next) h.symbol],
       [for (final h in _ordered) h.symbol],
@@ -377,6 +354,13 @@ class _HoldingsListState extends State<HoldingsList> {
 
   @override
   Widget build(BuildContext context) {
+    return BlocListener<QuotesBloc, MarketSnapshot>(
+      listener: (context, prices) => _onPrices(prices),
+      child: _list(),
+    );
+  }
+
+  Widget _list() {
     return ListView.builder(
       key: const PageStorageKey('holdings-list'),
       padding: const EdgeInsets.only(bottom: TradeFab.clearance),
@@ -396,7 +380,6 @@ class _HoldingsListState extends State<HoldingsList> {
           children: [
             HoldingRow(
               holding: holding,
-              quote: widget.quotes.listenable(holding.symbol),
               onTap: () => OrderTicketScreen.open(context, holding.symbol),
             ),
             const Divider(height: 1, indent: 16),
@@ -416,12 +399,10 @@ class HoldingRow extends StatelessWidget {
   const HoldingRow({
     super.key,
     required this.holding,
-    required this.quote,
     this.onTap,
   });
 
   final Holding holding;
-  final ValueListenable<Quote> quote;
   final VoidCallback? onTap;
 
   @override
@@ -436,10 +417,10 @@ class HoldingRow extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          child: ValueListenableBuilder<Quote>(
-            valueListenable: quote,
-            builder: (context, current, _) {
-              final ltp = current.ltp;
+          child: QuoteBuilder(
+            symbol: symbol,
+            builder: (context, quote) {
+              final ltp = quote.ltp;
               final pnl = holding.pnl(ltp);
               final pnlColor = colors.forAmount(pnl);
               return Column(

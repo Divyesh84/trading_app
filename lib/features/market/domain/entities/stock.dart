@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:equatable/equatable.dart';
 
 import 'package:trading_app/core/shared/entities/money.dart';
 
@@ -6,8 +6,7 @@ import 'package:trading_app/core/shared/entities/money.dart';
 /// this grid.
 const int kTickSizePaise = 5;
 
-@immutable
-class Stock {
+class Stock extends Equatable {
   const Stock({
     required this.symbol,
     required this.name,
@@ -19,6 +18,9 @@ class Stock {
 
   /// Yesterday's close: the reference for the day's change and change %.
   final Money previousClose;
+
+  @override
+  List<Object> get props => [symbol, name, previousClose];
 }
 
 /// The fixed set of instruments the app trades.

@@ -2,17 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/app/app_scope.dart';
 import 'package:trading_app/core/utils/money_format.dart';
-import 'package:trading_app/features/market/domain/stock.dart';
+import 'package:trading_app/features/market/domain/entities/stock.dart';
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
+import 'package:trading_app/features/market/presentation/widgets/quote_builder.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_change.dart';
 
 /// A watchlist row in the broker-app style: symbol over exchange and name
 /// on the left; LTP (coloured by the day's change) over the change line on
 /// the right; a small badge when the stock is held.
 ///
-/// The row itself is built once. Only its two live cells listen to the
-/// quote, and the [RepaintBoundary] keeps their flashes from repainting
-/// neighbouring rows.
+/// The row itself is built once. Only its price column listens to the
+/// stock's quote (through a [QuoteBuilder]), and the [RepaintBoundary]
+/// keeps its flashes from repainting neighbouring rows.
 class QuoteRow extends StatelessWidget {
   const QuoteRow({super.key, required this.symbol, this.onTap});
 
@@ -21,7 +22,6 @@ class QuoteRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final quote = AppScope.of(context).quotes.listenable(symbol);
     final stock = StockUniverse.bySymbol(symbol);
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
@@ -59,26 +59,29 @@ class QuoteRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  FlashingPrice(
-                    key: ValueKey('ltp-$symbol'),
-                    quote: quote,
-                    colorByChange: true,
-                    style: emphasis,
-                  ),
-                  const SizedBox(height: 3),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: QuoteChange(
-                      key: ValueKey('change-$symbol'),
+              QuoteBuilder(
+                symbol: symbol,
+                builder: (context, quote) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    FlashingPrice(
+                      key: ValueKey('ltp-$symbol'),
                       quote: quote,
-                      colored: false,
-                      style: muted,
+                      colorByChange: true,
+                      style: emphasis,
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 3),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: QuoteChange(
+                        key: ValueKey('change-$symbol'),
+                        quote: quote,
+                        colored: false,
+                        style: muted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

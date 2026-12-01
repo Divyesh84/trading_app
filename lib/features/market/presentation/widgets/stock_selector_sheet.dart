@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/app/app_scope.dart';
-import 'package:trading_app/features/market/domain/stock.dart';
+import 'package:trading_app/features/market/domain/entities/stock.dart';
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
+import 'package:trading_app/features/market/presentation/widgets/quote_builder.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_row.dart';
 
 /// Searchable list of all tradable stocks with live prices. Returns the
@@ -46,7 +46,6 @@ class _StockSelectorSheetState extends State<StockSelectorSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final quotes = AppScope.of(context).quotes;
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final matches = _matches;
@@ -122,9 +121,10 @@ class _StockSelectorSheetState extends State<StockSelectorSheet> {
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                FlashingPrice(
-                                  quote: quotes.listenable(stock.symbol),
-                                  colorByChange: true,
+                                QuoteBuilder(
+                                  symbol: stock.symbol,
+                                  builder: (context, quote) =>
+                                      FlashingPrice(quote: quote, colorByChange: true),
                                 ),
                                 if (stock.symbol == widget.selected) ...[
                                   const SizedBox(width: 8),

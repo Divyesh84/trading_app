@@ -4,9 +4,9 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import 'package:trading_app/core/shared/entities/money.dart';
-import 'package:trading_app/features/market/data/market_data_feed.dart';
-import 'package:trading_app/features/market/domain/quote.dart';
-import 'package:trading_app/features/market/domain/stock.dart';
+import 'package:trading_app/features/market/data/datasource/market_feed_datasource.dart';
+import 'package:trading_app/features/market/domain/entities/price_tick.dart';
+import 'package:trading_app/features/market/domain/entities/stock.dart';
 
 /// Default tick rate, overridable at build time:
 /// `flutter run --dart-define=TICKS_PER_SECOND=5`.
@@ -16,8 +16,8 @@ abstract final class FeedDefaults {
   static double get ticksPerSecondPerStock {
     final parsed = double.tryParse(_fromEnvironment) ?? 2;
     return math.max(
-      MockMarketFeed.minTicksPerSecondPerStock,
-      math.min(MockMarketFeed.maxTicksPerSecondPerStock, parsed),
+      MockMarketFeedDataSource.minTicksPerSecondPerStock,
+      math.min(MockMarketFeedDataSource.maxTicksPerSecondPerStock, parsed),
     );
   }
 }
@@ -58,8 +58,8 @@ class MockFeedConfig {
 ///   like a real feed rather than a metronome.
 /// * The rate can be changed while running (debug settings), from 0.2/s up
 ///   to 50/s per stock (500 ticks/s overall).
-class MockMarketFeed implements MarketDataFeed {
-  MockMarketFeed({
+class MockMarketFeedDataSource implements MarketFeedDataSource {
+  MockMarketFeedDataSource({
     required List<Stock> stocks,
     double ticksPerSecondPerStock = 2,
     MockFeedConfig config = const MockFeedConfig(),
@@ -98,7 +98,8 @@ class MockMarketFeed implements MarketDataFeed {
   final Map<String, Money> _openingPrices = {};
   final Map<String, Money> _prices = {};
   final StreamController<PriceTick> _ticks = StreamController<PriceTick>.broadcast();
-  final ValueNotifier<bool> _running = ValueNotifier<bool>(false);
+  final StreamController<bool> _runningChanges = StreamController<bool>.broadcast(sync: true);
+  bool _running = false;
 
   double _ticksPerSecondPerStock;
   Timer? _timer;
@@ -114,22 +115,27 @@ class MockMarketFeed implements MarketDataFeed {
   Stream<PriceTick> get ticks => _ticks.stream;
 
   @override
-  ValueListenable<bool> get isRunning => _running;
+  bool get isRunning => _running;
 
+  @override
+  Stream<bool> watchRunning() => _runningChanges.stream;
+
+  @override
   double get ticksPerSecondPerStock => _ticksPerSecondPerStock;
 
   double get ticksPerSecond => _ticksPerSecondPerStock * _stocks.length;
 
   /// Changes the tick rate; takes effect immediately if running.
-  set ticksPerSecondPerStock(double value) {
-    _ticksPerSecondPerStock = _clampRate(value);
-    if (_running.value) _restartTimer();
+  @override
+  void changeTickRate(double ticksPerSecondPerStock) {
+    _ticksPerSecondPerStock = _clampRate(ticksPerSecondPerStock);
+    if (_running) _restartTimer();
   }
 
   @override
   void start() {
-    if (_disposed || _running.value) return;
-    _running.value = true;
+    if (_disposed || _running) return;
+    _setRunning(true);
     _restartTimer();
   }
 
@@ -137,15 +143,21 @@ class MockMarketFeed implements MarketDataFeed {
   void stop() {
     _timer?.cancel();
     _timer = null;
-    if (!_disposed) _running.value = false;
+    if (!_disposed) _setRunning(false);
   }
 
   @override
   Future<void> dispose() async {
     stop();
     _disposed = true;
-    _running.dispose();
+    await _runningChanges.close();
     await _ticks.close();
+  }
+
+  void _setRunning(bool running) {
+    if (_running == running) return;
+    _running = running;
+    _runningChanges.add(running);
   }
 
   /// Publishes [count] ticks right now. The timer calls this; tests call it

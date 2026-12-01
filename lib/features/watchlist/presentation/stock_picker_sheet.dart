@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/app/app_scope.dart';
-import 'package:trading_app/features/market/domain/stock.dart';
+import 'package:trading_app/features/market/domain/entities/stock.dart';
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
+import 'package:trading_app/features/market/presentation/widgets/quote_builder.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_row.dart';
 import 'package:trading_app/features/watchlist/domain/watchlist.dart';
 
@@ -57,7 +57,6 @@ class _StockPickerSheetState extends State<StockPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final quotes = AppScope.of(context).quotes;
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final unchanged = _selected.length == widget.watchlist.symbols.length &&
@@ -141,9 +140,10 @@ class _StockPickerSheetState extends State<StockPickerSheet> {
                                 ),
                               ],
                             ),
-                            secondary: FlashingPrice(
-                              quote: quotes.listenable(stock.symbol),
-                              colorByChange: true,
+                            secondary: QuoteBuilder(
+                              symbol: stock.symbol,
+                              builder: (context, quote) =>
+                                  FlashingPrice(quote: quote, colorByChange: true),
                             ),
                           ),
                       ],

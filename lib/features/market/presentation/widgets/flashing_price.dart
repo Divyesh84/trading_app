@@ -1,20 +1,20 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/core/shared/entities/money.dart';
 import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
-import 'package:trading_app/features/market/domain/quote.dart';
+import 'package:trading_app/features/market/domain/entities/quote.dart';
 
 /// A last-traded-price cell that briefly flashes green when the price
 /// ticks up and red when it ticks down.
 ///
-/// It subscribes to exactly one instrument's quote and nothing else, so a
-/// tick elsewhere never rebuilds it. The text is built once per price
-/// change; the fading highlight is drawn by an [AnimatedBuilder] that
-/// reuses the cached text child, so the flash costs a repaint, not a
-/// relayout of the row.
+/// Give it the stock's current [quote] from a `QuoteBuilder`, which rebuilds
+/// it only when that stock ticks. The flash direction is worked out by
+/// comparing with the previous price in [State.didUpdateWidget]. The text is
+/// built once per price change; the fading highlight is drawn by an
+/// [AnimatedBuilder] that reuses the cached text child, so the flash costs a
+/// repaint, not a relayout of the row.
 class FlashingPrice extends StatefulWidget {
   const FlashingPrice({
     super.key,
@@ -25,7 +25,7 @@ class FlashingPrice extends StatefulWidget {
     this.flash = true,
   });
 
-  final ValueListenable<Quote> quote;
+  final Quote quote;
   final TextStyle? style;
   final bool showCurrencySymbol;
 
@@ -70,39 +70,31 @@ class FlashingPriceState extends State<FlashingPrice> with SingleTickerProviderS
   @override
   void initState() {
     super.initState();
-    _price = widget.quote.value.ltp;
-    widget.quote.addListener(_onQuote);
+    _price = widget.quote.ltp;
   }
 
   @override
   void didUpdateWidget(covariant FlashingPrice oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.quote != widget.quote) {
+    if (oldWidget.quote.symbol != widget.quote.symbol) {
       // Rebound to a different instrument (e.g. a recycled row): show its
       // current price straight away and don't flash a meaningless "move".
-      oldWidget.quote.removeListener(_onQuote);
-      widget.quote.addListener(_onQuote);
-      _price = widget.quote.value.ltp;
+      _price = widget.quote.ltp;
       _flash = _Flash.none;
       _fade.value = 1;
+      return;
     }
+    final next = widget.quote.ltp;
+    if (next == _price) return;
+    _flash = next > _price ? _Flash.up : _Flash.down;
+    _price = next;
+    if (widget.flash) _fade.forward(from: 0);
   }
 
   @override
   void dispose() {
-    widget.quote.removeListener(_onQuote);
     _fade.dispose();
     super.dispose();
-  }
-
-  void _onQuote() {
-    final next = widget.quote.value.ltp;
-    if (next == _price) return;
-    setState(() {
-      _flash = next > _price ? _Flash.up : _Flash.down;
-      _price = next;
-    });
-    if (widget.flash) _fade.forward(from: 0);
   }
 
   @override
@@ -115,7 +107,7 @@ class FlashingPriceState extends State<FlashingPrice> with SingleTickerProviderS
       _Flash.none => Colors.transparent,
     };
     final textColor = widget.colorByChange
-        ? colors.forAmount(_price - widget.quote.value.previousClose)
+        ? colors.forAmount(_price - widget.quote.previousClose)
         : widget.style?.color;
     final text = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),

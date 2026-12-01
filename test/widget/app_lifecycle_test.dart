@@ -18,13 +18,13 @@ Future<void> moveTo(WidgetTester tester, AppLifecycleState state) async {
 void main() {
   testWidgets('the feed pauses in the background and resumes on return', (tester) async {
     final app = await pumpTradingApp(tester);
-    expect(app.feed.isRunning.value, isTrue);
+    expect(app.feed.isRunning, isTrue);
 
     await moveTo(tester, AppLifecycleState.paused);
-    expect(app.feed.isRunning.value, isFalse);
+    expect(app.feed.isRunning, isFalse);
 
     await moveTo(tester, AppLifecycleState.resumed);
-    expect(app.feed.isRunning.value, isTrue);
+    expect(app.feed.isRunning, isTrue);
   });
 
   testWidgets('a feed the user paused stays paused after a trip to the background', (tester) async {
@@ -34,6 +34,6 @@ void main() {
     await moveTo(tester, AppLifecycleState.paused);
     await moveTo(tester, AppLifecycleState.resumed);
 
-    expect(app.feed.isRunning.value, isFalse);
+    expect(app.feed.isRunning, isFalse);
   });
 }

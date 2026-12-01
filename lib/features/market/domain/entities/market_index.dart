@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:equatable/equatable.dart';
 
 import 'package:trading_app/core/shared/entities/money.dart';
 import 'package:trading_app/core/shared/entities/percent.dart';
@@ -9,8 +9,7 @@ import 'package:trading_app/core/shared/entities/percent.dart';
 /// The level is `baseLevel × mean(LTP ÷ previous close)`, computed in
 /// integer hundredths of a point (one rounding step per constituent), so it
 /// moves exactly with the same feed as every other price in the app.
-@immutable
-class MarketIndex {
+class MarketIndex extends Equatable {
   const MarketIndex({
     required this.name,
     required this.symbols,
@@ -52,10 +51,12 @@ class MarketIndex {
     final level = roundedDivision(baseLevelHundredths * ratioSum, symbols.length * scale);
     return IndexLevel(levelHundredths: level, previousCloseHundredths: baseLevelHundredths);
   }
+
+  @override
+  List<Object> get props => [name, symbols, baseLevelHundredths];
 }
 
-@immutable
-class IndexLevel {
+class IndexLevel extends Equatable {
   const IndexLevel({required this.levelHundredths, required this.previousCloseHundredths});
 
   final int levelHundredths;
@@ -66,4 +67,7 @@ class IndexLevel {
   Percent get changePercent => Percent.basisPoints(
         roundedDivision(changeHundredths * 10000, previousCloseHundredths),
       );
+
+  @override
+  List<Object> get props => [levelHundredths, previousCloseHundredths];
 }

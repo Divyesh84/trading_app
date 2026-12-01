@@ -4,7 +4,7 @@ import 'package:trading_app/app/app_scope.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
 import 'package:trading_app/core/shared/widgets/empty_state.dart';
 import 'package:trading_app/core/shared/widgets/sheet_layout.dart';
-import 'package:trading_app/features/market/domain/stock.dart';
+import 'package:trading_app/features/market/domain/entities/stock.dart';
 import 'package:trading_app/features/market/presentation/widgets/feed_status_button.dart';
 import 'package:trading_app/features/market/presentation/widgets/market_index_strip.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_row.dart';
@@ -41,7 +41,7 @@ class WatchlistScreen extends StatelessWidget {
           body: SheetLayout(
             header: Column(
               children: [
-                MarketIndexStrip(quotes: services.quotes),
+                const MarketIndexStrip(),
                 _WatchlistTabs(controller: controller),
               ],
             ),

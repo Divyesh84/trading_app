@@ -3,8 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/core/utils/id_generator.dart';
 import 'package:trading_app/core/utils/serial_queue.dart';
-import 'package:trading_app/features/market/application/quote_store.dart';
-import 'package:trading_app/features/market/domain/stock.dart';
+import 'package:trading_app/features/market/domain/entities/stock.dart';
+import 'package:trading_app/features/market/domain/repositories/market_repository.dart';
 import 'package:trading_app/features/trading/data/portfolio_repository.dart';
 import 'package:trading_app/features/trading/domain/order.dart';
 import 'package:trading_app/features/trading/domain/order_rejection.dart';
@@ -15,16 +15,16 @@ import 'package:trading_app/features/trading/domain/portfolio_engine.dart';
 class PortfolioController extends ChangeNotifier {
   PortfolioController({
     required PortfolioRepository repository,
-    required QuoteStore quotes,
+    required MarketRepository market,
     IdGenerator? ids,
     DateTime Function()? clock,
   })  : _repository = repository,
-        _quotes = quotes,
+        _market = market,
         _ids = ids ?? IdGenerator(),
         _clock = clock ?? DateTime.now;
 
   final PortfolioRepository _repository;
-  final QuoteStore _quotes;
+  final MarketRepository _market;
   final IdGenerator _ids;
   final DateTime Function() _clock;
   final SerialQueue _queue = SerialQueue();
@@ -41,7 +41,7 @@ class PortfolioController extends ChangeNotifier {
   /// Places a market order and returns the fill.
   ///
   /// The order executes at the last traded price at the moment it is
-  /// processed: read from [QuoteStore.latest], not the possibly
+  /// processed: read from [MarketRepository.latestQuote], not the possibly
   /// frame-old price on screen. Orders are processed strictly one at a time,
   /// and the new portfolio is published only after it has been saved.
   ///
@@ -53,7 +53,7 @@ class PortfolioController extends ChangeNotifier {
   }) {
     return _queue.run(() async {
       if (!StockUniverse.isKnown(symbol)) throw UnknownInstrument(symbol);
-      if (!_quotes.isLive.value) throw const FeedUnavailable();
+      if (!_market.feedStatus.isRunning) throw const FeedUnavailable();
 
       final result = PortfolioEngine.execute(
         _portfolio,
@@ -61,7 +61,7 @@ class PortfolioController extends ChangeNotifier {
         symbol: symbol,
         side: side,
         quantity: quantity,
-        price: _quotes.latest(symbol).ltp,
+        price: _market.latestQuote(symbol).getOrElse(() => throw UnknownInstrument(symbol)).ltp,
         at: _clock(),
       );
       final filled = switch (result) {

@@ -1,26 +1,12 @@
-import 'package:flutter/foundation.dart';
+import 'package:equatable/equatable.dart';
 
 import 'package:trading_app/core/shared/entities/money.dart';
 import 'package:trading_app/core/shared/entities/percent.dart';
-import 'package:trading_app/features/market/domain/stock.dart';
-
-/// One trade print from the market-data feed.
-@immutable
-class PriceTick {
-  const PriceTick({
-    required this.symbol,
-    required this.price,
-    required this.timestamp,
-  });
-
-  final String symbol;
-  final Money price;
-  final DateTime timestamp;
-}
+import 'package:trading_app/features/market/domain/entities/price_tick.dart';
+import 'package:trading_app/features/market/domain/entities/stock.dart';
 
 /// The current state of one instrument for the trading day.
-@immutable
-class Quote {
+class Quote extends Equatable {
   const Quote({
     required this.symbol,
     required this.ltp,
@@ -32,8 +18,7 @@ class Quote {
     this.tickCount = 0,
   });
 
-  factory Quote.opening(Stock stock, {required Money open, required DateTime at}) =>
-      Quote(
+  factory Quote.opening(Stock stock, {required Money open, required DateTime at}) => Quote(
         symbol: stock.symbol,
         ltp: open,
         previousClose: stock.previousClose,
@@ -71,4 +56,7 @@ class Quote {
         updatedAt: tick.timestamp,
         tickCount: tickCount + 1,
       );
+
+  @override
+  List<Object> get props => [symbol, ltp, previousClose, open, high, low, updatedAt, tickCount];
 }

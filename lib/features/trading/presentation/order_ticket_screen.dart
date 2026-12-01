@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -11,10 +11,13 @@ import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
 import 'package:trading_app/core/shared/widgets/inline_message.dart';
-import 'package:trading_app/features/market/domain/quote.dart';
-import 'package:trading_app/features/market/domain/stock.dart';
+import 'package:trading_app/features/market/domain/entities/feed_status.dart';
+import 'package:trading_app/features/market/domain/entities/quote.dart';
+import 'package:trading_app/features/market/domain/entities/stock.dart';
+import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
 import 'package:trading_app/features/market/presentation/widgets/feed_status_button.dart';
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
+import 'package:trading_app/features/market/presentation/widgets/quote_builder.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_change.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_row.dart';
 import 'package:trading_app/features/market/presentation/widgets/stock_selector_sheet.dart';
@@ -158,7 +161,6 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
     final symbol = _symbol;
-    final quote = symbol == null ? null : services.quotes.listenable(symbol);
     final theme = Theme.of(context);
     final sideColor = _sideColor(context, _side);
     final onSide = _onColor(sideColor);
@@ -167,17 +169,29 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
     final quantity = parsed is ValidQuantity ? parsed.value : null;
     // Everything below the inputs depends on the live price, the wallet and
     // whether the feed is live; rebuild just those parts when they change.
-    final live = Listenable.merge([quote, services.portfolio, services.quotes.isLive]);
+    Widget live(Widget Function(BuildContext context, Quote? quote, bool feedLive) builder) =>
+        BlocSelector<MarketFeedCubit, FeedStatus, bool>(
+          selector: (status) => status.isRunning,
+          builder: (context, feedLive) => ListenableBuilder(
+            listenable: services.portfolio,
+            builder: (context, _) => symbol == null
+                ? builder(context, null, feedLive)
+                : QuoteBuilder(
+                    symbol: symbol,
+                    builder: (context, quote) => builder(context, quote, feedLive),
+                  ),
+          ),
+        );
 
-    TicketCheck check() => symbol == null || quote == null
+    TicketCheck check(Quote? quote, bool feedLive) => quote == null
         ? const TicketCheck(orderValue: null, rejection: null)
         : TicketCheck.evaluate(
             portfolio: services.portfolio.portfolio,
-            symbol: symbol,
+            symbol: quote.symbol,
             side: _side,
             quantity: quantity,
-            ltp: quote.value.ltp,
-            feedLive: services.quotes.isLive.value,
+            ltp: quote.ltp,
+            feedLive: feedLive,
           );
 
     return Scaffold(
@@ -203,7 +217,7 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
       body: Column(
         children: [
           _TicketHeader(
-            quote: quote,
+            symbol: symbol,
             color: sideColor,
             onColor: onSide,
             side: _side,
@@ -251,20 +265,19 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
                   style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 20),
-                if (symbol == null || quote == null)
+                if (symbol == null)
                   const InlineMessage.info(
                     'Choose a stock to see the order value and your available balance or holdings for it.',
                   )
                 else
-                  ListenableBuilder(
-                    listenable: live,
-                    builder: (context, _) => _OrderSummary(
+                  live(
+                    (context, quote, feedLive) => _OrderSummary(
                       side: _side,
                       symbol: symbol,
                       quantity: quantity,
-                      ltp: quote.value.ltp,
+                      ltp: quote!.ltp,
                       portfolio: services.portfolio.portfolio,
-                      check: check(),
+                      check: check(quote, feedLive),
                     ),
                   ),
                 if (_submitError != null) ...[
@@ -284,10 +297,9 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-            child: ListenableBuilder(
-              listenable: live,
-              builder: (context, _) {
-                final result = check();
+            child: live(
+              (context, quote, feedLive) {
+                final result = check(quote, feedLive);
                 final canSubmit = !_submitting && result.rejection == null;
                 final orderValue = result.orderValue;
                 final muted = theme.textTheme.bodySmall.tabular.copyWith(
@@ -408,7 +420,7 @@ class TicketCheck {
 /// Buy/Sell switch, like a broker's order window header.
 class _TicketHeader extends StatelessWidget {
   const _TicketHeader({
-    required this.quote,
+    required this.symbol,
     required this.color,
     required this.onColor,
     required this.side,
@@ -416,7 +428,7 @@ class _TicketHeader extends StatelessWidget {
   });
 
   /// Null until a stock is chosen.
-  final ValueListenable<Quote>? quote;
+  final String? symbol;
   final Color color;
   final Color onColor;
   final OrderSide side;
@@ -426,7 +438,7 @@ class _TicketHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final subtle = onColor.withValues(alpha: 0.85);
-    final quote = this.quote;
+    final symbol = this.symbol;
     return ColoredBox(
       color: color,
       child: Padding(
@@ -435,7 +447,7 @@ class _TicketHeader extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
-              child: quote == null
+              child: symbol == null
                   ? Padding(
                       padding: const EdgeInsets.only(left: 4),
                       child: Column(
@@ -456,30 +468,33 @@ class _TicketHeader extends StatelessWidget {
                         ],
                       ),
                     )
-                  : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FlashingPrice(
-                    key: const ValueKey('ticket-ltp'),
-                    quote: quote,
-                    showCurrencySymbol: true,
-                    flash: false,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: onColor,
-                      fontWeight: FontWeight.w700,
+                  : QuoteBuilder(
+                      symbol: symbol,
+                      builder: (context, quote) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FlashingPrice(
+                            key: const ValueKey('ticket-ltp'),
+                            quote: quote,
+                            showCurrencySymbol: true,
+                            flash: false,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              color: onColor,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4),
+                            child: QuoteChange(
+                              quote: quote,
+                              colored: false,
+                              style: theme.textTheme.bodySmall?.copyWith(color: subtle),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: QuoteChange(
-                      quote: quote,
-                      colored: false,
-                      style: theme.textTheme.bodySmall?.copyWith(color: subtle),
-                    ),
-                  ),
-                ],
-              ),
             ),
             _SideSwitch(side: side, color: color, onColor: onColor, onChanged: onSideChanged),
           ],

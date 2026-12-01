@@ -6,9 +6,11 @@ import 'package:trading_app/app/app_services.dart';
 import 'package:trading_app/core/injector/injector.dart';
 import 'package:trading_app/core/injector/injector_instance.dart';
 import 'package:trading_app/core/services/database/key_value_store.dart';
-import 'package:trading_app/features/market/application/quote_store.dart';
-import 'package:trading_app/features/market/data/market_data_feed.dart';
-import 'package:trading_app/features/market/data/mock_market_feed.dart';
+import 'package:trading_app/features/market/data/datasource/market_feed_datasource.dart';
+import 'package:trading_app/features/market/data/datasource/mock_market_feed_datasource.dart';
+import 'package:trading_app/features/market/domain/repositories/market_repository.dart';
+import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
+import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
 import 'package:trading_app/features/trading/application/portfolio_controller.dart';
 import 'package:trading_app/features/watchlist/application/watchlist_controller.dart';
 
@@ -27,25 +29,35 @@ void main() {
     configureDependencies(storage: storage, feed: feed);
 
     expect(getIt<KeyValueStore>(), same(storage));
-    expect(getIt<MarketDataFeed>(), same(feed));
+    expect(getIt<MarketFeedDataSource>(), same(feed));
+    expect(getIt<MarketRepository>().feedStatus.isRunning, isTrue, reason: 'the feed is started');
     final services = getIt<AppServices>();
-    expect(services.feed, same(feed));
-    expect(services.quotes, same(getIt<QuoteStore>()));
     expect(services.watchlists, same(getIt<WatchlistController>()));
     expect(services.portfolio, same(getIt<PortfolioController>()));
     expect(services.watchlists.watchlists, isNotEmpty, reason: 'watchlists are loaded');
-    expect(feed.isRunning.value, isTrue, reason: 'the feed is started');
+  });
+
+  test('blocs are created fresh for each provider', () async {
+    configureDependencies(storage: InMemoryKeyValueStore(), feed: ManualMarketFeed());
+
+    final first = getIt<QuotesBloc>();
+    final second = getIt<QuotesBloc>();
+    expect(first, isNot(same(second)));
+    expect(getIt<MarketFeedCubit>().state.isRunning, isTrue);
+
+    await first.close();
+    await second.close();
   });
 
   test('uses the simulated feed by default and disposes cleanly', () async {
     configureDependencies(storage: InMemoryKeyValueStore());
-    final services = getIt<AppServices>();
 
-    expect(services.feed, isA<MockMarketFeed>());
-    expect(services.quotes.isLive.value, isTrue);
-    expect(services.currentTab.value, HomeTab.watchlist);
+    expect(getIt<MarketFeedDataSource>(), isA<MockMarketFeedDataSource>());
+    expect(getIt<MarketRepository>().feedStatus.isRateAdjustable, isTrue);
+    expect(getIt<AppServices>().currentTab.value, HomeTab.watchlist);
 
-    await services.dispose();
+    // Runs the registered dispose callbacks (stops the feed's timer).
+    await getIt.reset();
   });
 
   test('AppScope notifies only when the services object changes', () async {

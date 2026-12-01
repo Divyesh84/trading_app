@@ -156,6 +156,9 @@ void main() {
   testWidgets('orders are blocked while the feed is paused', (tester) async {
     final app = await openTicket(tester, 'TCS');
     app.feed.stop();
+    // The paused status reaches the screen through the feed cubit's stream,
+    // which delivers asynchronously; the second pump draws it.
+    await tester.pump();
     await tester.pump();
 
     expect(find.textContaining('Live prices are paused'), findsOneWidget);

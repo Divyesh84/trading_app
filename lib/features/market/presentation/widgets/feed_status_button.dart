@@ -1,7 +1,9 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/app/app_scope.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
+import 'package:trading_app/features/market/domain/entities/feed_status.dart';
+import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
 import 'package:trading_app/features/settings/presentation/feed_settings_sheet.dart';
 
 /// Compact "● LIVE" pill for app bars: shows whether prices are flowing and
@@ -12,15 +14,14 @@ class FeedStatusButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isLive = AppScope.of(context).quotes.isLive;
     final colors = MarketColors.of(context);
     final theme = Theme.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: ValueListenableBuilder<bool>(
-          valueListenable: isLive,
-          builder: (context, live, _) => Tooltip(
+        child: BlocSelector<MarketFeedCubit, FeedStatus, bool>(
+          selector: (status) => status.isRunning,
+          builder: (context, live) => Tooltip(
             message: 'Feed settings',
             child: Material(
               color: theme.colorScheme.surface,

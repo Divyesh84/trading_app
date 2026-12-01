@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/app/app_scope.dart';
 import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
-import 'package:trading_app/features/market/data/mock_market_feed.dart';
+import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
+import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
 import 'package:trading_app/features/trading/domain/portfolio.dart';
 
 Future<void> showFeedSettingsSheet(BuildContext context) => showModalBottomSheet<void>(
@@ -37,10 +39,10 @@ class _FeedSettingsSheetState extends State<FeedSettingsSheet> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_sampler != null) return;
-    final quotes = AppScope.of(context).quotes;
-    _lastCount = quotes.ticksReceived;
+    final quotes = context.read<QuotesBloc>();
+    _lastCount = quotes.state.ticksReceived;
     _sampler = Timer.periodic(const Duration(seconds: 1), (_) {
-      final count = quotes.ticksReceived;
+      final count = quotes.state.ticksReceived;
       setState(() {
         _measuredPerSecond = count - _lastCount;
         _lastCount = count;
@@ -92,8 +94,9 @@ class _FeedSettingsSheetState extends State<FeedSettingsSheet> {
   @override
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
-    final feed = services.feed;
-    final mock = feed is MockMarketFeed ? feed : null;
+    final feed = context.read<MarketFeedCubit>();
+    final status = context.watch<MarketFeedCubit>().state;
+    final ticksPerSecondPerStock = status.ticksPerSecondPerStock;
     final theme = Theme.of(context);
 
     return SafeArea(
@@ -105,17 +108,15 @@ class _FeedSettingsSheetState extends State<FeedSettingsSheet> {
           children: [
             Text('Market feed (debug)', style: theme.textTheme.titleLarge),
             const SizedBox(height: 8),
-            ValueListenableBuilder<bool>(
-              valueListenable: feed.isRunning,
-              builder: (context, running, _) => SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Live prices'),
-                subtitle: const Text('Pause to simulate a stalled feed. Orders are blocked while paused.'),
-                value: running,
-                onChanged: (value) => value ? feed.start() : feed.stop(),
-              ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Live prices'),
+              subtitle: const Text('Pause to simulate a stalled feed. Orders are blocked while paused.'),
+              value: status.isRunning,
+              onChanged: (value) => value ? feed.start() : feed.stop(),
             ),
-            if (mock != null) ...[
+            // Only a simulated feed has a rate to change.
+            if (ticksPerSecondPerStock != null) ...[
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -136,14 +137,14 @@ class _FeedSettingsSheetState extends State<FeedSettingsSheet> {
                   for (final rate in FeedSettingsSheet.rates)
                     ChoiceChip(
                       label: Text('${_formatRate(rate)}/s'),
-                      selected: mock.ticksPerSecondPerStock == rate,
-                      onSelected: (_) => setState(() => mock.ticksPerSecondPerStock = rate),
+                      selected: ticksPerSecondPerStock == rate,
+                      onSelected: (_) => feed.setTickRate(rate),
                     ),
                 ],
               ),
               const SizedBox(height: 8),
               Text(
-                '${_formatRate(mock.ticksPerSecond)} ticks/s across all stocks. '
+                '${_formatRate(status.ticksPerSecond ?? 0)} ticks/s across all stocks. '
                 '5/s per stock (50/s overall) and above is the stress range.',
                 style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),

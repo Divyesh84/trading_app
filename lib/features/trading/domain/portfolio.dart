@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:trading_app/core/shared/entities/money.dart';
-import 'package:trading_app/features/market/domain/stock.dart';
+import 'package:trading_app/features/market/domain/entities/stock.dart';
 import 'package:trading_app/features/trading/domain/holding.dart';
 import 'package:trading_app/features/trading/domain/order.dart';
 

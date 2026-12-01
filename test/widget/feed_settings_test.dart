@@ -8,8 +8,8 @@ import 'package:trading_app/app/trading_app.dart';
 import 'package:trading_app/core/injector/injector.dart';
 import 'package:trading_app/core/injector/injector_instance.dart';
 import 'package:trading_app/core/services/database/key_value_store.dart';
-import 'package:trading_app/features/market/data/mock_market_feed.dart';
-import 'package:trading_app/features/market/domain/stock.dart';
+import 'package:trading_app/features/market/data/datasource/mock_market_feed_datasource.dart';
+import 'package:trading_app/features/market/domain/entities/stock.dart';
 import 'package:trading_app/features/trading/domain/order.dart';
 import 'package:trading_app/features/trading/domain/portfolio.dart';
 
@@ -31,13 +31,13 @@ void main() {
     expect(find.text('Tick rate per stock'), findsNothing);
 
     await tester.tap(find.text('Live prices'));
-    await tester.pump();
-    expect(app.feed.isRunning.value, isFalse);
+    await tester.pumpAndSettle();
+    expect(app.feed.isRunning, isFalse);
     expect(find.text('PAUSED'), findsOneWidget);
 
     await tester.tap(find.text('Live prices'));
-    await tester.pump();
-    expect(app.feed.isRunning.value, isTrue);
+    await tester.pumpAndSettle();
+    expect(app.feed.isRunning, isTrue);
     expect(find.text('LIVE'), findsOneWidget);
   });
 
@@ -99,7 +99,7 @@ void main() {
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final feed = MockMarketFeed(
+    final feed = MockMarketFeedDataSource(
       stocks: StockUniverse.all,
       ticksPerSecondPerStock: 2,
       random: Random(7),

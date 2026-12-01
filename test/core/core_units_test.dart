@@ -8,10 +8,10 @@ import 'package:trading_app/core/shared/entities/percent.dart';
 import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
 import 'package:trading_app/features/holdings/domain/holdings_sort.dart';
-import 'package:trading_app/features/market/application/quote_store.dart';
-import 'package:trading_app/features/market/data/mock_market_feed.dart';
-import 'package:trading_app/features/market/domain/quote.dart';
-import 'package:trading_app/features/market/domain/stock.dart';
+import 'package:trading_app/features/market/data/datasource/mock_market_feed_datasource.dart';
+import 'package:trading_app/features/market/domain/entities/quote.dart';
+import 'package:trading_app/features/market/domain/entities/price_tick.dart';
+import 'package:trading_app/features/market/domain/entities/stock.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_change.dart';
 import 'package:trading_app/features/trading/data/portfolio_repository.dart';
 import 'package:trading_app/features/trading/domain/holding.dart';
@@ -19,8 +19,6 @@ import 'package:trading_app/features/trading/domain/order.dart';
 import 'package:trading_app/features/trading/domain/order_rejection.dart';
 import 'package:trading_app/features/watchlist/application/watchlist_controller.dart';
 import 'package:trading_app/features/watchlist/data/watchlist_repository.dart';
-
-import '../support/manual_market_feed.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -153,35 +151,6 @@ void main() {
     expect(store.snapshot['${PortfolioRepository.storageKey}.corrupt'], '{not json');
   });
 
-  group('QuoteStore', () {
-    late ManualMarketFeed feed;
-    late QuoteStore store;
-
-    setUp(() {
-      feed = ManualMarketFeed();
-      store = QuoteStore(feed: feed, stocks: StockUniverse.all, scheduler: (flush) => flush());
-    });
-
-    tearDown(() async {
-      store.dispose();
-      await feed.dispose();
-    });
-
-    test('refuses unknown symbols', () {
-      expect(() => store.listenable('NOPE'), throwsArgumentError);
-      expect(() => store.latest('NOPE'), throwsArgumentError);
-    });
-
-    test('keeps the last good prices when the feed reports an error', () {
-      feed.pushPrice('TCS', '3150.00');
-      feed.pushError(StateError('connection lost'));
-      feed.pushPrice('TCS', '3155.00');
-
-      expect(store.displayed('TCS').ltp, Money.parse('3155.00'));
-      expect(store.ticksReceived, 2);
-    });
-  });
-
   test('WatchlistController edge cases', () {
     final controller = WatchlistController(repository: WatchlistRepository(InMemoryKeyValueStore()))..load();
     final mine = controller.watchlists[0];
@@ -209,12 +178,9 @@ void main() {
 
   testWidgets('QuoteChange can show just the amount or just the percent', (tester) async {
     final stock = StockUniverse.bySymbol('RELIANCE'); // previous close 1,485.40
-    final quote = ValueNotifier<Quote>(
-      Quote.opening(stock, open: stock.previousClose, at: DateTime(2026, 12)).applyTick(
-        PriceTick(symbol: 'RELIANCE', price: Money.parse('1505.90'), timestamp: DateTime(2026, 12)),
-      ),
+    final quote = Quote.opening(stock, open: stock.previousClose, at: DateTime(2026, 12)).applyTick(
+      PriceTick(symbol: 'RELIANCE', price: Money.parse('1505.90'), timestamp: DateTime(2026, 12)),
     );
-    addTearDown(quote.dispose);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -231,6 +197,6 @@ void main() {
 
     expect(find.text('+20.50'), findsOneWidget);
     expect(find.text('+1.38%'), findsOneWidget);
-    expect(MoneyFormat.percent(quote.value.changePercent), '+1.38%');
+    expect(MoneyFormat.percent(quote.changePercent), '+1.38%');
   });
 }

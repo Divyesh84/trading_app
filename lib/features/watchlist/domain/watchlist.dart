@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:trading_app/features/market/domain/stock.dart';
+import 'package:trading_app/features/market/domain/entities/stock.dart';
 
 /// A named, ordered list of instruments.
 @immutable

@@ -1,17 +1,18 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/app/app_scope.dart';
 import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
 import 'package:trading_app/core/shared/widgets/sheet_layout.dart';
-import 'package:trading_app/features/market/application/quote_store.dart';
-import 'package:trading_app/features/market/domain/quote.dart';
-import 'package:trading_app/features/market/domain/stock.dart';
+import 'package:trading_app/features/market/domain/entities/market_snapshot.dart';
+import 'package:trading_app/features/market/domain/entities/quote.dart';
+import 'package:trading_app/features/market/domain/entities/stock.dart';
+import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
 import 'package:trading_app/features/market/presentation/widgets/feed_status_button.dart';
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
 import 'package:trading_app/features/market/presentation/widgets/market_index_strip.dart';
+import 'package:trading_app/features/market/presentation/widgets/quote_builder.dart';
 import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
 import 'package:trading_app/features/trading/presentation/widgets/trade_fab.dart';
 
@@ -27,7 +28,6 @@ class MarketScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final quotes = AppScope.of(context).quotes;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Markets'),
@@ -35,12 +35,12 @@ class MarketScreen extends StatelessWidget {
       ),
       floatingActionButton: const TradeFab(),
       body: SheetLayout(
-        header: MarketIndexCards(quotes: quotes),
+        header: const MarketIndexCards(),
         child: CustomScrollView(
           key: const PageStorageKey<String>('market-scroll'),
           slivers: [
             const SliverToBoxAdapter(child: SizedBox(height: 4)),
-            SliverToBoxAdapter(child: TopMoversCard(quotes: quotes)),
+            const SliverToBoxAdapter(child: TopMoversCard()),
             SliverToBoxAdapter(
               child: _SectionLabel(
                 title: 'ALL STOCKS',
@@ -100,7 +100,6 @@ class MarketRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final quote = AppScope.of(context).quotes.listenable(symbol);
     final theme = Theme.of(context);
 
     return RepaintBoundary(
@@ -131,20 +130,23 @@ class MarketRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  FlashingPrice(
-                    key: ValueKey('ltp-$symbol'),
-                    quote: quote,
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 4),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: ChangePill(quote: quote),
-                  ),
-                ],
+              QuoteBuilder(
+                symbol: symbol,
+                builder: (context, quote) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    FlashingPrice(
+                      key: ValueKey('ltp-$symbol'),
+                      quote: quote,
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 4),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: ChangePill(quote: quote),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -159,21 +161,14 @@ class MarketRow extends StatelessWidget {
 class ChangePill extends StatelessWidget {
   const ChangePill({super.key, required this.quote});
 
-  final ValueListenable<Quote> quote;
+  final Quote quote;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = MarketColors.of(context);
-    final style = Theme.of(context).textTheme.labelMedium;
-    return ValueListenableBuilder<Quote>(
-      valueListenable: quote,
-      builder: (context, current, _) => _Pill(
-        text: MoneyFormat.arrowChange(current.change, current.changePercent),
-        color: colors.forAmount(current.change),
-        style: style,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _Pill(
+        text: MoneyFormat.arrowChange(quote.change, quote.changePercent),
+        color: MarketColors.of(context).forAmount(quote.change),
+        style: Theme.of(context).textTheme.labelMedium,
+      );
 }
 
 class _Pill extends StatelessWidget {
@@ -206,9 +201,8 @@ class _Pill extends StatelessWidget {
 /// Today's biggest gainers and losers by change %, side by side.
 /// Recomputed once per price flush; tapping one opens its ticket.
 class TopMoversCard extends StatelessWidget {
-  const TopMoversCard({super.key, required this.quotes, this.count = 3});
+  const TopMoversCard({super.key, this.count = 3});
 
-  final QuoteStore quotes;
   final int count;
 
   @override
@@ -219,16 +213,10 @@ class TopMoversCard extends StatelessWidget {
       child: Card(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-          child: ValueListenableBuilder<int>(
-            valueListenable: quotes.revision,
-            builder: (context, _, _) {
-              final all = [for (final s in quotes.symbols) quotes.displayed(s)]
-                ..sort((a, b) {
-                  final byPercent = b.changePercent.compareTo(a.changePercent);
-                  return byPercent != 0 ? byPercent : a.symbol.compareTo(b.symbol);
-                });
-              final gainers = all.where((q) => q.change.isPositive).take(count).toList();
-              final losers = all.reversed.where((q) => q.change.isNegative).take(count).toList();
+          child: BlocBuilder<QuotesBloc, MarketSnapshot>(
+            builder: (context, snapshot) {
+              final gainers = snapshot.topGainers(count);
+              final losers = snapshot.topLosers(count);
               // IntrinsicHeight + stretch lets the divider run the full height
               // of the taller column.
               return IntrinsicHeight(

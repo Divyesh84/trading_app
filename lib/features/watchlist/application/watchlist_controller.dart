@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/core/utils/id_generator.dart';
 import 'package:trading_app/core/utils/serial_queue.dart';
-import 'package:trading_app/features/market/domain/stock.dart';
+import 'package:trading_app/features/market/domain/entities/stock.dart';
 import 'package:trading_app/features/watchlist/data/watchlist_repository.dart';
 import 'package:trading_app/features/watchlist/domain/watchlist.dart';
 
