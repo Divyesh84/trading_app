@@ -18,7 +18,16 @@ class TestApp {
   final InMemoryKeyValueStore storage;
 }
 
-Future<TestApp> pumpTradingApp(WidgetTester tester, {InMemoryKeyValueStore? storage}) async {
+/// Pumps the whole app in a phone-sized window (430×932 logical pixels
+/// unless [viewSize] says otherwise).
+Future<TestApp> pumpTradingApp(
+  WidgetTester tester, {
+  InMemoryKeyValueStore? storage,
+  Size viewSize = const Size(430, 932),
+}) async {
+  tester.view.physicalSize = viewSize;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   final store = storage ?? InMemoryKeyValueStore();
   final feed = ManualMarketFeed();
   final services = AppServices.create(storage: store, feed: feed);

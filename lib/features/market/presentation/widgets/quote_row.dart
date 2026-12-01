@@ -1,58 +1,59 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/app/app_scope.dart';
+import 'package:trading_app/core/money/money_format.dart';
 import 'package:trading_app/features/market/domain/stock.dart';
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_change.dart';
 
-/// A watchlist-style row: symbol and name on the left; live LTP and day
-/// change on the right.
+/// A watchlist row in the broker-app style: symbol over exchange and name
+/// on the left; LTP (coloured by the day's change) over the change line on
+/// the right; a small badge when the stock is held.
 ///
 /// The row itself is built once. Only its two live cells listen to the
 /// quote, and the [RepaintBoundary] keeps their flashes from repainting
 /// neighbouring rows.
 class QuoteRow extends StatelessWidget {
-  const QuoteRow({
-    super.key,
-    required this.symbol,
-    this.onTap,
-    this.trailing,
-  });
+  const QuoteRow({super.key, required this.symbol, this.onTap});
 
   final String symbol;
   final VoidCallback? onTap;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final quote = AppScope.of(context).quotes.listenable(symbol);
     final stock = StockUniverse.bySymbol(symbol);
     final theme = Theme.of(context);
-    final trailingWidget = trailing;
+    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final emphasis = theme.textTheme.titleSmall?.copyWith(fontSize: 15, fontWeight: FontWeight.w600);
 
     return RepaintBoundary(
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(16, 10, trailingWidget == null ? 16 : 4, 10),
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
           child: Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      symbol,
-                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      stock.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                    Text(symbol, style: emphasis),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        const ExchangeTag(),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            stock.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: muted,
+                          ),
+                        ),
+                        _HeldBadge(symbol: symbol),
+                      ],
                     ),
                   ],
                 ),
@@ -64,27 +65,89 @@ class QuoteRow extends StatelessWidget {
                   FlashingPrice(
                     key: ValueKey('ltp-$symbol'),
                     quote: quote,
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                    colorByChange: true,
+                    style: emphasis,
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Padding(
                     padding: const EdgeInsets.only(right: 4),
                     child: QuoteChange(
                       key: ValueKey('change-$symbol'),
                       quote: quote,
-                      style: theme.textTheme.bodySmall,
+                      colored: false,
+                      style: muted,
                     ),
                   ),
                 ],
               ),
-              if (trailingWidget != null) ...[
-                const SizedBox(width: 4),
-                trailingWidget,
-              ],
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The small "NSE" label shown under symbols.
+class ExchangeTag extends StatelessWidget {
+  const ExchangeTag({super.key, this.label = 'NSE'});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(3),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+        child: Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            fontSize: 9.5,
+            letterSpacing: 0.4,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Briefcase + quantity when the stock is in the portfolio. Rebuilds only
+/// when an order fills, never on price ticks.
+class _HeldBadge extends StatelessWidget {
+  const _HeldBadge({required this.symbol});
+
+  final String symbol;
+
+  @override
+  Widget build(BuildContext context) {
+    final portfolio = AppScope.of(context).portfolio;
+    return ListenableBuilder(
+      listenable: portfolio,
+      builder: (context, _) {
+        final held = portfolio.portfolio.heldQuantity(symbol);
+        if (held == 0) return const SizedBox.shrink();
+        final color = Theme.of(context).colorScheme.primary;
+        return Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.work_outline, size: 12, color: color),
+              const SizedBox(width: 3),
+              Text(
+                MoneyFormat.quantity(held),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

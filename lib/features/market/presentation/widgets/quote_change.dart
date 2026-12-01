@@ -25,11 +25,16 @@ class QuoteChange extends StatelessWidget {
     required this.quote,
     this.format = QuoteChangeFormat.both,
     this.style,
+    this.colored = true,
   });
 
   final ValueListenable<Quote> quote;
   final QuoteChangeFormat format;
   final TextStyle? style;
+
+  /// Green/red by sign. When false the [style]'s own colour is used (broker
+  /// watchlists colour the LTP and keep the change line neutral).
+  final bool colored;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +49,9 @@ class QuoteChange extends StatelessWidget {
             QuoteChangeFormat.amount => amount,
             QuoteChangeFormat.percent => percent,
           },
-          style: style.tabular.copyWith(color: MarketColors.of(context).forAmount(current.change)),
+          style: style.tabular.copyWith(
+            color: colored ? MarketColors.of(context).forAmount(current.change) : style?.color,
+          ),
           maxLines: 1,
           softWrap: false,
         );

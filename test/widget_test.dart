@@ -16,7 +16,8 @@ void main() {
         findsOneWidget,
       );
     }
-    expect(find.text('Watchlists'), findsOneWidget);
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text('Watchlist')), findsOneWidget);
+    expect(find.text('021 INDEX'), findsOneWidget);
     expect(find.text('LIVE'), findsOneWidget);
   });
 

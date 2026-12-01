@@ -10,10 +10,6 @@ import '../support/app_harness.dart';
 /// Buys TCS, ITC and SBIN at their previous close (the test feed opens
 /// there) and opens the Holdings tab.
 Future<TestApp> pumpWithHoldings(WidgetTester tester) async {
-  // A taller window so the summary and all rows are on screen at once.
-  tester.view.physicalSize = const Size(800, 1000);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
   final app = await pumpTradingApp(tester);
   final portfolio = app.services.portfolio;
   await portfolio.placeMarketOrder(symbol: 'TCS', side: OrderSide.buy, quantity: 10); // @ 3,145.60

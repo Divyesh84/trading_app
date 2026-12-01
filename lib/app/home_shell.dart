@@ -39,30 +39,37 @@ class HomeShell extends StatelessWidget {
               ),
             ),
           ),
-          NavigationBar(
-            selectedIndex: tab.index,
-            onDestinationSelected: (index) => currentTab.value = HomeTab.values[index],
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.bookmarks_outlined),
-                selectedIcon: Icon(Icons.bookmarks),
-                label: 'Watchlist',
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant, width: 0.6),
               ),
-              NavigationDestination(
-                icon: Icon(Icons.show_chart),
-                label: 'Markets',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.pie_chart_outline),
-                selectedIcon: Icon(Icons.pie_chart),
-                label: 'Holdings',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.receipt_long_outlined),
-                selectedIcon: Icon(Icons.receipt_long),
-                label: 'Orders',
-              ),
-            ],
+            ),
+            child: NavigationBar(
+              selectedIndex: tab.index,
+              onDestinationSelected: (index) => currentTab.value = HomeTab.values[index],
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.bookmark_border),
+                  selectedIcon: Icon(Icons.bookmark),
+                  label: 'Watchlist',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.trending_up),
+                  label: 'Markets',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.work_outline),
+                  selectedIcon: Icon(Icons.work),
+                  label: 'Holdings',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.receipt_long_outlined),
+                  selectedIcon: Icon(Icons.receipt_long),
+                  label: 'Orders',
+                ),
+              ],
+            ),
           ),
         ],
       ),

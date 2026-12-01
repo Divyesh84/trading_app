@@ -42,7 +42,7 @@ class _HoldingsScreenState extends State<HoldingsScreen> {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Holdings'),
-            actions: const [FeedStatusButton(), SizedBox(width: 8)],
+            actions: const [FeedStatusButton(), SizedBox(width: 4)],
           ),
           body: Column(
             children: [
@@ -54,7 +54,7 @@ class _HoldingsScreenState extends State<HoldingsScreen> {
               if (holdings.isEmpty)
                 Expanded(
                   child: EmptyState(
-                    icon: Icons.pie_chart_outline,
+                    icon: Icons.work_outline,
                     title: 'No holdings yet',
                     message: 'Buy a stock from your watchlist or the market overview '
                         'and it will appear here with live P&L.',
@@ -85,9 +85,9 @@ class _HoldingsScreenState extends State<HoldingsScreen> {
   }
 }
 
-/// Total invested, current value and total P&L. Recomputed once per price
-/// flush from the same displayed quotes the rows use, so the total always
-/// equals the sum of the rows on screen.
+/// Invested, current value and total P&L. Recomputed once per price flush
+/// from the same displayed quotes the rows use, so the total always equals
+/// the sum of the rows on screen.
 class HoldingsSummaryCard extends StatelessWidget {
   const HoldingsSummaryCard({
     super.key,
@@ -106,75 +106,110 @@ class HoldingsSummaryCard extends StatelessWidget {
     final colors = MarketColors.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
 
-    return Card(
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: ValueListenableBuilder<int>(
-          valueListenable: quotes.revision,
-          builder: (context, _, _) {
-            final summary = PortfolioSummary.of(holdings, (s) => quotes.displayed(s).ltp);
-            final pnlColor = colors.forAmount(summary.pnl);
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: _Figure(
-                        label: 'Invested',
-                        value: MoneyFormat.format(summary.invested),
-                        valueKey: const Key('summary-invested'),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: ValueListenableBuilder<int>(
+            valueListenable: quotes.revision,
+            builder: (context, _, _) {
+              final summary = PortfolioSummary.of(holdings, (s) => quotes.displayed(s).ltp);
+              final pnlColor = colors.forAmount(summary.pnl);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _Figure(
+                          label: 'Invested',
+                          value: MoneyFormat.format(summary.invested),
+                          valueKey: const Key('summary-invested'),
+                        ),
                       ),
-                    ),
-                    Expanded(
-                      child: _Figure(
-                        label: 'Current value',
-                        value: MoneyFormat.format(summary.currentValue),
-                        valueKey: const Key('summary-current'),
-                        alignEnd: true,
+                      Expanded(
+                        child: _Figure(
+                          label: 'Current',
+                          value: MoneyFormat.format(summary.currentValue),
+                          valueKey: const Key('summary-current'),
+                          alignEnd: true,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const Divider(height: 24),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(child: Text('Total P&L', style: theme.textTheme.titleSmall)),
-                    Text(
-                      MoneyFormat.format(summary.pnl, signed: true),
-                      key: const Key('summary-pnl'),
-                      style: theme.textTheme.titleLarge.tabular.copyWith(
-                        color: pnlColor,
-                        fontWeight: FontWeight.w600,
+                    ],
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Divider(height: 1),
+                  ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Total P&L',
+                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 3),
-                      child: Text(
-                        MoneyFormat.percent(summary.pnlPercent),
+                      Text(
+                        MoneyFormat.format(summary.pnl, signed: true),
+                        key: const Key('summary-pnl'),
+                        style: theme.textTheme.titleLarge.tabular.copyWith(
+                          color: pnlColor,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      PercentPill(
                         key: const Key('summary-pnl-percent'),
-                        style: theme.textTheme.bodyMedium.tabular.copyWith(color: pnlColor),
+                        percent: summary.pnlPercent,
+                        color: pnlColor,
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(child: Text('Available cash', style: muted)),
-                    Text(
-                      MoneyFormat.format(cash),
-                      key: const Key('summary-cash'),
-                      style: muted.tabular,
-                    ),
-                  ],
-                ),
-              ],
-            );
-          },
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(child: Text('Available cash', style: muted)),
+                      Text(
+                        MoneyFormat.format(cash),
+                        key: const Key('summary-cash'),
+                        style: muted.tabular,
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A percentage on a tinted pill.
+class PercentPill extends StatelessWidget {
+  const PercentPill({super.key, required this.percent, required this.color});
+
+  final Percent percent;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Text(
+          MoneyFormat.percent(percent),
+          style: Theme.of(context).textTheme.labelMedium.tabular.copyWith(
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
         ),
       ),
     );
@@ -204,8 +239,12 @@ class _Figure extends StatelessWidget {
           label,
           style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
-        const SizedBox(height: 2),
-        Text(value, key: valueKey, style: theme.textTheme.titleMedium.tabular),
+        const SizedBox(height: 3),
+        Text(
+          value,
+          key: valueKey,
+          style: theme.textTheme.titleMedium.tabular.copyWith(fontWeight: FontWeight.w600),
+        ),
       ],
     );
   }
@@ -221,6 +260,7 @@ class _SortBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 4, 0),
       child: Row(
@@ -228,7 +268,7 @@ class _SortBar extends StatelessWidget {
           Expanded(
             child: Text(
               '$count ${count == 1 ? 'holding' : 'holdings'}',
-              style: theme.textTheme.titleSmall,
+              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
           PopupMenuButton<HoldingsSortField>(
@@ -245,9 +285,12 @@ class _SortBar extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.sort, size: 18),
+                  Icon(Icons.sort, size: 18, color: muted),
                   const SizedBox(width: 6),
-                  Text('Sort: ${sort.field.label}', style: theme.textTheme.labelLarge),
+                  Text(
+                    sort.field.label,
+                    style: theme.textTheme.labelLarge?.copyWith(color: muted),
+                  ),
                 ],
               ),
             ),
@@ -256,7 +299,11 @@ class _SortBar extends StatelessWidget {
             key: const Key('sort-direction'),
             tooltip: sort.descending ? 'Descending' : 'Ascending',
             onPressed: () => onChanged(sort.reversed()),
-            icon: Icon(sort.descending ? Icons.arrow_downward : Icons.arrow_upward, size: 20),
+            icon: Icon(
+              sort.descending ? Icons.arrow_downward : Icons.arrow_upward,
+              size: 18,
+              color: muted,
+            ),
           ),
         ],
       ),
@@ -356,8 +403,11 @@ class _HoldingsListState extends State<HoldingsList> {
   }
 }
 
-/// One position: symbol, quantity, average cost, LTP, current value and
-/// P&L (₹ and %). Rebuilds only when its own instrument ticks.
+/// One position, broker-app style:
+///   Qty. 10 · Avg. 3,145.60                              +0.64%
+///   TCS                                               +₹200.00
+///   Cur. val ₹31,656.00                         LTP 3,165.60
+/// Rebuilds only when its own instrument ticks.
 class HoldingRow extends StatelessWidget {
   const HoldingRow({
     super.key,
@@ -374,20 +424,19 @@ class HoldingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = MarketColors.of(context);
-    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final muted = theme.textTheme.bodySmall.tabular.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final symbol = holding.symbol;
 
     return RepaintBoundary(
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: ValueListenableBuilder<Quote>(
             valueListenable: quote,
             builder: (context, current, _) {
               final ltp = current.ltp;
               final pnl = holding.pnl(ltp);
-              final Percent pnlPercent = holding.pnlPercent(ltp);
               final pnlColor = colors.forAmount(pnl);
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -396,14 +445,15 @@ class HoldingRow extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          symbol,
-                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                          'Qty. ${MoneyFormat.quantity(holding.quantity)} · '
+                          'Avg. ${MoneyFormat.format(holding.averageCost, symbol: false)}',
+                          style: muted,
                         ),
                       ),
                       Text(
-                        MoneyFormat.format(pnl, signed: true),
-                        key: ValueKey('pnl-$symbol'),
-                        style: theme.textTheme.titleSmall.tabular.copyWith(
+                        MoneyFormat.percent(holding.pnlPercent(ltp)),
+                        key: ValueKey('pnl-percent-$symbol'),
+                        style: theme.textTheme.bodySmall.tabular.copyWith(
                           color: pnlColor,
                           fontWeight: FontWeight.w600,
                         ),
@@ -415,29 +465,33 @@ class HoldingRow extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Qty ${MoneyFormat.quantity(holding.quantity)} · '
-                          'Avg ${MoneyFormat.format(holding.averageCost)}',
-                          style: muted.tabular,
+                          symbol,
+                          style: theme.textTheme.titleSmall?.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
                         ),
                       ),
                       Text(
-                        MoneyFormat.percent(pnlPercent),
-                        key: ValueKey('pnl-percent-$symbol'),
-                        style: theme.textTheme.bodySmall.tabular.copyWith(color: pnlColor),
+                        MoneyFormat.format(pnl, signed: true),
+                        key: ValueKey('pnl-$symbol'),
+                        style: theme.textTheme.titleSmall.tabular.copyWith(
+                          fontSize: 15,
+                          color: pnlColor,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   Row(
                     children: [
-                      Text('LTP', style: muted),
-                      FlashingPrice(quote: quote, showCurrencySymbol: true, style: theme.textTheme.bodySmall),
-                      const Spacer(),
-                      Text(
-                        'Value ${MoneyFormat.format(holding.currentValue(ltp))}',
-                        key: ValueKey('value-$symbol'),
-                        style: muted.tabular,
+                      Expanded(
+                        child: Text(
+                          'Cur. val ${MoneyFormat.format(holding.currentValue(ltp))}',
+                          key: ValueKey('value-$symbol'),
+                          style: muted,
+                        ),
                       ),
+                      Text('LTP', style: muted),
+                      FlashingPrice(quote: quote, style: muted),
                     ],
                   ),
                 ],

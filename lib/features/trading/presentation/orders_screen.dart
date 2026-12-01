@@ -24,23 +24,51 @@ class OrdersScreen extends StatelessWidget {
         final portfolio = services.portfolio.portfolio;
         final orders = portfolio.orders;
         final theme = Theme.of(context);
+        final muted = theme.colorScheme.onSurfaceVariant;
         return Scaffold(
           appBar: AppBar(
             title: const Text('Orders'),
-            actions: const [FeedStatusButton(), SizedBox(width: 8)],
+            actions: const [FeedStatusButton(), SizedBox(width: 4)],
           ),
           body: Column(
             children: [
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.account_balance_wallet_outlined),
-                title: const Text('Wallet balance'),
-                trailing: Text(
-                  MoneyFormat.format(portfolio.cash),
-                  key: const Key('wallet-balance'),
-                  style: theme.textTheme.titleMedium.tabular,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    child: Row(
+                      children: [
+                        Icon(Icons.account_balance_wallet_outlined, size: 20, color: muted),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Available balance',
+                            style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                          ),
+                        ),
+                        Text(
+                          MoneyFormat.format(portfolio.cash),
+                          key: const Key('wallet-balance'),
+                          style: theme.textTheme.titleMedium.tabular.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
+              if (orders.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Executed orders (${orders.length})',
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
               const Divider(height: 1),
               Expanded(
                 child: orders.isEmpty
@@ -66,6 +94,10 @@ class OrdersScreen extends StatelessWidget {
   }
 }
 
+/// Three lines, broker-app style:
+///   [BUY] Qty. 10                        14:05:09 · 1 Dec 2026
+///   ICICIBANK                                     Avg. 1,406.80
+///   Value ₹14,068.00 · Realised +₹12.00              COMPLETE
 class _OrderTile extends StatelessWidget {
   const _OrderTile({required this.order});
 
@@ -75,73 +107,91 @@ class _OrderTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = MarketColors.of(context);
-    final sideColor = order.side == OrderSide.buy ? colors.gain : colors.loss;
-    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final sideColor = order.side == OrderSide.buy ? colors.buy : colors.sell;
+    final muted = theme.textTheme.bodySmall.tabular.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final realized = order.realizedPnl;
 
     return InkWell(
       onTap: () => OrderTicketScreen.open(context, order.symbol, side: order.side),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              width: 44,
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              decoration: BoxDecoration(
-                color: sideColor.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                order.side.label,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: sideColor,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    order.symbol,
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${MoneyFormat.quantity(order.quantity)} @ ${MoneyFormat.format(order.price)}',
-                    style: muted.tabular,
-                  ),
-                  if (realized != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      'Realised ${MoneyFormat.format(realized, signed: true)}',
-                      style: theme.textTheme.bodySmall.tabular.copyWith(
-                        color: colors.forAmount(realized),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            Row(
               children: [
-                Text(
-                  MoneyFormat.format(order.value),
-                  style: theme.textTheme.bodyMedium.tabular.copyWith(fontWeight: FontWeight.w600),
+                _Tag(label: order.side.label, color: sideColor),
+                const SizedBox(width: 8),
+                Text('Qty. ${MoneyFormat.quantity(order.quantity)}', style: muted),
+                const Spacer(),
+                Text('${TimeFormat.time(order.placedAt)} · ${TimeFormat.date(order.placedAt)}', style: muted),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    order.symbol,
+                    style: theme.textTheme.titleSmall?.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
+                  ),
                 ),
-                const SizedBox(height: 2),
                 Text(
-                  '${TimeFormat.time(order.placedAt)} · ${TimeFormat.date(order.placedAt)}',
-                  style: muted.tabular,
+                  'Avg. ${MoneyFormat.format(order.price, symbol: false)}',
+                  style: theme.textTheme.bodyMedium.tabular.copyWith(fontWeight: FontWeight.w500),
                 ),
               ],
             ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      text: 'Value ${MoneyFormat.format(order.value)}',
+                      children: [
+                        if (realized != null)
+                          TextSpan(
+                            text: ' · Realised ${MoneyFormat.format(realized, signed: true)}',
+                            style: TextStyle(color: colors.forAmount(realized)),
+                          ),
+                      ],
+                    ),
+                    style: muted,
+                  ),
+                ),
+                _Tag(label: 'COMPLETE', color: colors.gain),
+              ],
+            ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.4,
+              ),
         ),
       ),
     );

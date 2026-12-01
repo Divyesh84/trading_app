@@ -3,10 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trading_app/app/app_scope.dart';
 import 'package:trading_app/features/market/domain/stock.dart';
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
+import 'package:trading_app/features/market/presentation/widgets/quote_row.dart';
 import 'package:trading_app/features/watchlist/domain/watchlist.dart';
 
-/// Shows all tradable stocks with the watchlist's members ticked. Returns
-/// the new selection, or null if dismissed.
+/// Search over all tradable stocks with the watchlist's members ticked.
+/// Returns the new selection, or null if dismissed.
 Future<Set<String>?> showStockPicker(BuildContext context, Watchlist watchlist) =>
     showModalBottomSheet<Set<String>>(
       context: context,
@@ -26,6 +27,13 @@ class StockPickerSheet extends StatefulWidget {
 
 class _StockPickerSheetState extends State<StockPickerSheet> {
   late final Set<String> _selected = {...widget.watchlist.symbols};
+  final TextEditingController _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
 
   void _toggle(String symbol, bool selected) {
     setState(() {
@@ -37,67 +45,125 @@ class _StockPickerSheetState extends State<StockPickerSheet> {
     });
   }
 
+  List<Stock> get _matches {
+    final query = _query.text.trim().toLowerCase();
+    if (query.isEmpty) return StockUniverse.all;
+    return [
+      for (final stock in StockUniverse.all)
+        if (stock.symbol.toLowerCase().contains(query) || stock.name.toLowerCase().contains(query))
+          stock,
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final quotes = AppScope.of(context).quotes;
     final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
     final unchanged = _selected.length == widget.watchlist.symbols.length &&
         widget.watchlist.symbols.every(_selected.contains);
+    final matches = _matches;
 
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Stocks in "${widget.watchlist.name}"', style: theme.textTheme.titleMedium),
-                const SizedBox(height: 2),
-                Text(
-                  '${_selected.length} of ${StockUniverse.all.length} selected · '
-                  'untick to remove',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+    return Padding(
+      // Keep the sheet above the on-screen keyboard while searching.
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(widget.watchlist.name, style: theme.textTheme.titleMedium),
                   ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final stock in StockUniverse.all)
-                  CheckboxListTile(
-                    key: ValueKey('pick-${stock.symbol}'),
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: _selected.contains(stock.symbol),
-                    onChanged: (value) => _toggle(stock.symbol, value ?? false),
-                    title: Text(stock.symbol),
-                    subtitle: Text(stock.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    secondary: FlashingPrice(quote: quotes.listenable(stock.symbol)),
+                  Text(
+                    '${_selected.length}/${StockUniverse.all.length} selected',
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
                   ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: FilledButton(
-                key: const Key('picker-save'),
-                onPressed: unchanged ? null : () => Navigator.of(context).pop(Set.of(_selected)),
-                child: const Text('Save'),
+                ],
               ),
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: TextField(
+                key: const Key('picker-search'),
+                controller: _query,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: 'Search e.g. infy, bank, tata',
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  filled: true,
+                  fillColor: theme.colorScheme.surfaceContainerHigh,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            Flexible(
+              child: matches.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Text(
+                        'No stock matches "${_query.text.trim()}"',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                      ),
+                    )
+                  : ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (final stock in matches)
+                          CheckboxListTile(
+                            key: ValueKey('pick-${stock.symbol}'),
+                            controlAffinity: ListTileControlAffinity.leading,
+                            value: _selected.contains(stock.symbol),
+                            onChanged: (value) => _toggle(stock.symbol, value ?? false),
+                            title: Text(
+                              stock.symbol,
+                              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                            subtitle: Row(
+                              children: [
+                                const ExchangeTag(),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(stock.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                ),
+                              ],
+                            ),
+                            secondary: FlashingPrice(
+                              quote: quotes.listenable(stock.symbol),
+                              colorByChange: true,
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+            const Divider(height: 1),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: FilledButton(
+                  key: const Key('picker-save'),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  onPressed: unchanged ? null : () => Navigator.of(context).pop(Set.of(_selected)),
+                  child: const Text('Save'),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

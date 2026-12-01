@@ -143,6 +143,8 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
     final stock = StockUniverse.bySymbol(widget.symbol);
     final quote = services.quotes.listenable(widget.symbol);
     final theme = Theme.of(context);
+    final sideColor = _sideColor(context, _side);
+    final onSide = _onColor(sideColor);
     final parsed = _parsedQuantity;
     final quantity = parsed is ValidQuantity ? parsed.value : null;
     // Everything below the inputs depends on the live price, the wallet and
@@ -160,104 +162,151 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: sideColor,
+        foregroundColor: onSide,
+        titleTextStyle: theme.textTheme.titleLarge?.copyWith(color: onSide, fontWeight: FontWeight.w600),
         title: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(stock.symbol),
+            Text('${_side == OrderSide.buy ? 'Buy' : 'Sell'} ${stock.symbol}'),
             Text(
               stock.name,
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodySmall?.copyWith(color: onSide.withValues(alpha: 0.8)),
             ),
           ],
         ),
-        actions: const [FeedStatusButton(), SizedBox(width: 8)],
+        actions: const [FeedStatusButton(), SizedBox(width: 4)],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      body: Column(
         children: [
-          _LiveQuoteCard(quote: quote),
-          const SizedBox(height: 16),
-          SegmentedButton<OrderSide>(
-            key: const Key('side-selector'),
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: OrderSide.buy, label: Text('Buy')),
-              ButtonSegment(value: OrderSide.sell, label: Text('Sell')),
-            ],
-            selected: {_side},
-            onSelectionChanged: _submitting ? null : (selection) => _selectSide(selection.first),
-            style: SegmentedButton.styleFrom(
-              selectedBackgroundColor: _sideColor(context, _side).withValues(alpha: 0.16),
-              selectedForegroundColor: _sideColor(context, _side),
+          _TicketHeader(
+            quote: quote,
+            color: sideColor,
+            onColor: onSide,
+            side: _side,
+            onSideChanged: _submitting ? null : _selectSide,
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: _QuantityField(
+                        controller: _quantity,
+                        enabled: !_submitting,
+                        errorText: parsed is InvalidQuantityInput ? parsed.message : null,
+                        onStep: _step,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(flex: 2, child: _MarketPriceField()),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _InfoChip(label: 'Market', selected: true),
+                    _InfoChip(label: 'Delivery (CNC)', selected: true),
+                    _InfoChip(label: 'NSE', selected: false),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Market order: fills at the last traded price when you submit.',
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 20),
+                ListenableBuilder(
+                  listenable: live,
+                  builder: (context, _) => _OrderSummary(
+                    side: _side,
+                    symbol: widget.symbol,
+                    quantity: quantity,
+                    ltp: quote.value.ltp,
+                    portfolio: services.portfolio.portfolio,
+                    check: check(),
+                  ),
+                ),
+                if (_submitError != null) ...[
+                  const SizedBox(height: 12),
+                  InlineMessage.error(_submitError!, key: const Key('submit-error')),
+                ],
+              ],
             ),
           ),
-          const SizedBox(height: 20),
-          _QuantityField(
-            controller: _quantity,
-            enabled: !_submitting,
-            errorText: parsed is InvalidQuantityInput ? parsed.message : null,
-            onStep: _step,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Market order: fills at the last traded price when you submit.',
-            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 16),
-          ListenableBuilder(
-            listenable: live,
-            builder: (context, _) => _OrderSummary(
-              side: _side,
-              symbol: widget.symbol,
-              quantity: quantity,
-              ltp: quote.value.ltp,
-              portfolio: services.portfolio.portfolio,
-              check: check(),
-            ),
-          ),
-          if (_submitError != null) ...[
-            const SizedBox(height: 12),
-            InlineMessage.error(_submitError!, key: const Key('submit-error')),
-          ],
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: ListenableBuilder(
-            listenable: live,
-            builder: (context, _) {
-              final result = check();
-              final canSubmit = !_submitting && quantity != null && result.rejection == null;
-              final color = _sideColor(context, _side);
-              final onColor = ThemeData.estimateBrightnessForColor(color) == Brightness.dark
-                  ? Colors.white
-                  : Colors.black;
-              final orderValue = result.orderValue;
-              return FilledButton(
-                key: const Key('submit-order'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: color,
-                  foregroundColor: onColor,
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                onPressed: canSubmit ? () => _submit(quantity) : null,
-                child: _submitting
-                    ? SizedBox.square(
-                        dimension: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: onColor),
-                      )
-                    : Text(
-                        orderValue == null
-                            ? '${_side == OrderSide.buy ? 'Buy' : 'Sell'} ${widget.symbol}'
-                            : '${_side == OrderSide.buy ? 'Buy' : 'Sell'} '
-                                '${MoneyFormat.quantity(quantity!)} ${widget.symbol} · '
-                                '${MoneyFormat.format(orderValue)}',
-                        style: const TextStyle(fontWeight: FontWeight.w600).tabular,
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          border: Border(top: BorderSide(color: theme.colorScheme.outlineVariant, width: 0.6)),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            child: ListenableBuilder(
+              listenable: live,
+              builder: (context, _) {
+                final result = check();
+                final canSubmit = !_submitting && result.rejection == null;
+                final orderValue = result.orderValue;
+                final muted = theme.textTheme.bodySmall.tabular.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                );
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          _side == OrderSide.buy
+                              ? 'Required ${orderValue == null ? '—' : MoneyFormat.format(orderValue)}'
+                              : 'Proceeds ${orderValue == null ? '—' : MoneyFormat.format(orderValue)}',
+                          style: muted,
+                        ),
+                        const Spacer(),
+                        Text('Available ${MoneyFormat.format(services.portfolio.portfolio.cash)}', style: muted),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    FilledButton(
+                      key: const Key('submit-order'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: sideColor,
+                        foregroundColor: onSide,
+                        minimumSize: const Size.fromHeight(50),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
-              );
-            },
+                      onPressed: canSubmit && quantity != null ? () => _submit(quantity) : null,
+                      child: _submitting
+                          ? SizedBox.square(
+                              dimension: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2.5, color: onSide),
+                            )
+                          : Text(
+                              quantity == null
+                                  ? (_side == OrderSide.buy ? 'BUY' : 'SELL')
+                                  : '${_side == OrderSide.buy ? 'BUY' : 'SELL'} '
+                                      '${MoneyFormat.quantity(quantity)} × ${widget.symbol}',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.4,
+                              ).tabular,
+                            ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -267,8 +316,11 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
 
 Color _sideColor(BuildContext context, OrderSide side) {
   final colors = MarketColors.of(context);
-  return side == OrderSide.buy ? colors.gain : colors.loss;
+  return side == OrderSide.buy ? colors.buy : colors.sell;
 }
+
+Color _onColor(Color background) =>
+    ThemeData.estimateBrightnessForColor(background) == Brightness.dark ? Colors.white : Colors.black;
 
 /// Result of checking the ticket against the current price and wallet.
 @immutable
@@ -303,59 +355,111 @@ class TicketCheck {
   final OrderRejection? rejection;
 }
 
-class _LiveQuoteCard extends StatelessWidget {
-  const _LiveQuoteCard({required this.quote});
+/// The coloured band under the app bar: live LTP and change, plus the
+/// Buy/Sell switch, like a broker's order window header.
+class _TicketHeader extends StatelessWidget {
+  const _TicketHeader({
+    required this.quote,
+    required this.color,
+    required this.onColor,
+    required this.side,
+    required this.onSideChanged,
+  });
 
   final ValueListenable<Quote> quote;
+  final Color color;
+  final Color onColor;
+  final OrderSide side;
+  final ValueChanged<OrderSide>? onSideChanged;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    return Card(
-      margin: EdgeInsets.zero,
+    final subtle = onColor.withValues(alpha: 0.85);
+    return ColoredBox(
+      color: color,
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text('LAST TRADED PRICE', style: theme.textTheme.labelSmall?.copyWith(letterSpacing: 0.6)),
-            const SizedBox(height: 4),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                FlashingPrice(
-                  key: const ValueKey('ticket-ltp'),
-                  quote: quote,
-                  showCurrencySymbol: true,
-                  style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: QuoteChange(quote: quote, style: theme.textTheme.bodyMedium),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            ValueListenableBuilder<Quote>(
-              valueListenable: quote,
-              builder: (context, current, _) => Wrap(
-                spacing: 16,
-                runSpacing: 4,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Open ${MoneyFormat.format(current.open, symbol: false)}', style: muted.tabular),
-                  Text('High ${MoneyFormat.format(current.high, symbol: false)}', style: muted.tabular),
-                  Text('Low ${MoneyFormat.format(current.low, symbol: false)}', style: muted.tabular),
-                  Text(
-                    'Prev. close ${MoneyFormat.format(current.previousClose, symbol: false)}',
-                    style: muted.tabular,
+                  FlashingPrice(
+                    key: const ValueKey('ticket-ltp'),
+                    quote: quote,
+                    showCurrencySymbol: true,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: onColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: QuoteChange(
+                      quote: quote,
+                      colored: false,
+                      style: theme.textTheme.bodySmall?.copyWith(color: subtle),
+                    ),
                   ),
                 ],
               ),
             ),
+            _SideSwitch(side: side, color: color, onColor: onColor, onChanged: onSideChanged),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// BUY | SELL pill on the coloured header.
+class _SideSwitch extends StatelessWidget {
+  const _SideSwitch({
+    required this.side,
+    required this.color,
+    required this.onColor,
+    required this.onChanged,
+  });
+
+  final OrderSide side;
+  final Color color;
+  final Color onColor;
+  final ValueChanged<OrderSide>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700);
+    return Container(
+      key: const Key('side-selector'),
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: onColor.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final option in OrderSide.values)
+            GestureDetector(
+              onTap: onChanged == null || option == side ? null : () => onChanged!(option),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  color: option == side ? onColor : Colors.transparent,
+                  borderRadius: BorderRadius.circular(17),
+                ),
+                child: Text(
+                  option.label,
+                  style: style?.copyWith(color: option == side ? color : onColor),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -376,45 +480,80 @@ class _QuantityField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: IconButton.filledTonal(
-            tooltip: 'Decrease quantity',
-            onPressed: enabled ? () => onStep(-1) : null,
-            icon: const Icon(Icons.remove),
-          ),
+    return TextField(
+      key: const Key('quantity-field'),
+      controller: controller,
+      enabled: enabled,
+      keyboardType: TextInputType.number,
+      textAlign: TextAlign.center,
+      inputFormatters: [LengthLimitingTextInputFormatter(12)],
+      style: Theme.of(context).textTheme.titleMedium.tabular.copyWith(fontWeight: FontWeight.w600),
+      decoration: InputDecoration(
+        labelText: 'Qty.',
+        errorText: errorText,
+        errorMaxLines: 3,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+        prefixIcon: IconButton(
+          tooltip: 'Decrease quantity',
+          onPressed: enabled ? () => onStep(-1) : null,
+          icon: const Icon(Icons.remove, size: 20),
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: TextField(
-            key: const Key('quantity-field'),
-            controller: controller,
-            enabled: enabled,
-            keyboardType: TextInputType.number,
-            textAlign: TextAlign.center,
-            inputFormatters: [LengthLimitingTextInputFormatter(12)],
-            style: Theme.of(context).textTheme.titleMedium.tabular,
-            decoration: InputDecoration(
-              labelText: 'Quantity (shares)',
-              errorText: errorText,
-              errorMaxLines: 2,
-              border: const OutlineInputBorder(),
-            ),
-          ),
+        suffixIcon: IconButton(
+          tooltip: 'Increase quantity',
+          onPressed: enabled ? () => onStep(1) : null,
+          icon: const Icon(Icons.add, size: 20),
         ),
-        const SizedBox(width: 8),
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: IconButton.filledTonal(
-            tooltip: 'Increase quantity',
-            onPressed: enabled ? () => onStep(1) : null,
-            icon: const Icon(Icons.add),
-          ),
+      ),
+    );
+  }
+}
+
+/// Read-only price box: this simulator only places market orders.
+class _MarketPriceField extends StatelessWidget {
+  const _MarketPriceField();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InputDecorator(
+      decoration: InputDecoration(
+        labelText: 'Price',
+        enabled: false,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      child: Text(
+        'Market',
+        textAlign: TextAlign.center,
+        style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+      ),
+    );
+  }
+}
+
+class _InfoChip extends StatelessWidget {
+  const _InfoChip({required this.label, required this.selected});
+
+  final String label;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: selected ? scheme.primary.withValues(alpha: 0.10) : scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -441,6 +580,7 @@ class _OrderSummary extends StatelessWidget {
     final orderValue = check.orderValue;
     final rejection = check.rejection;
     final holding = portfolio.holdings[symbol];
+    final qty = quantity;
     final rows = <Widget>[
       _SummaryRow(label: 'LTP', value: MoneyFormat.format(ltp)),
       _SummaryRow(
@@ -473,33 +613,31 @@ class _OrderSummary extends StatelessWidget {
               ? '0'
               : '${MoneyFormat.quantity(holding.quantity)} @ ${MoneyFormat.format(holding.averageCost)}',
         ),
-        if (holding != null && orderValue != null && rejection == null)
+        if (holding != null && orderValue != null && qty != null && rejection == null)
           _SummaryRow(
             label: 'Est. realised P&L',
             value: MoneyFormat.format(
-              orderValue - holding.invested.scaled(quantity!, holding.quantity),
+              orderValue - holding.invested.scaled(qty, holding.quantity),
               signed: true,
             ),
           ),
       ],
     ];
 
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ...rows,
-            if (rejection != null) ...[
-              const SizedBox(height: 8),
-              InlineMessage.error(rejection.message, key: const Key('order-error')),
-              const SizedBox(height: 8),
-            ],
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            child: Column(children: rows),
+          ),
         ),
-      ),
+        if (rejection != null) ...[
+          const SizedBox(height: 12),
+          InlineMessage.error(rejection.message, key: const Key('order-error')),
+        ],
+      ],
     );
   }
 }
@@ -519,11 +657,11 @@ class _SummaryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final valueStyle = (emphasize ? theme.textTheme.titleMedium : theme.textTheme.bodyMedium)
+    final valueStyle = (emphasize ? theme.textTheme.titleSmall : theme.textTheme.bodyMedium)
         .tabular
-        .copyWith(fontWeight: emphasize ? FontWeight.w600 : null);
+        .copyWith(fontWeight: emphasize ? FontWeight.w700 : FontWeight.w500);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
         children: [
           Expanded(

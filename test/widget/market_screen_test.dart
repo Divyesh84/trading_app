@@ -11,7 +11,7 @@ void main() {
     await pumpTradingApp(tester);
     await goToTab(tester, 'Markets');
 
-    for (final stock in StockUniverse.all.take(6)) {
+    for (final stock in StockUniverse.all.take(5)) {
       expect(find.text(stock.symbol), findsOneWidget);
     }
     expect(ltpText(tester, 'TCS'), '3,145.60');
@@ -53,13 +53,13 @@ void main() {
     final app = await pumpTradingApp(tester);
     await goToTab(tester, 'Markets');
 
-    app.feed.pushPrice('ITC', '407.00');
+    app.feed.pushPrice('INFY', '1525.00');
     await tester.pump();
-    expect(priceCell(tester, 'ITC').lastMoveWasUp, isTrue);
+    expect(priceCell(tester, 'INFY').lastMoveWasUp, isTrue);
 
-    app.feed.pushPrice('ITC', '405.00');
+    app.feed.pushPrice('INFY', '1520.00');
     await tester.pump();
-    expect(priceCell(tester, 'ITC').lastMoveWasUp, isFalse);
+    expect(priceCell(tester, 'INFY').lastMoveWasUp, isFalse);
 
     await tester.pumpAndSettle(); // let the flash fade out
   });
@@ -77,11 +77,7 @@ void main() {
   });
 
   testWidgets('updates keep flowing while the list is scrolled', (tester) async {
-    tester.view.physicalSize = const Size(400, 600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    final app = await pumpTradingApp(tester);
+    final app = await pumpTradingApp(tester, viewSize: const Size(400, 600));
     await goToTab(tester, 'Markets');
 
     await tester.drag(find.byType(ListView).last, const Offset(0, -400));

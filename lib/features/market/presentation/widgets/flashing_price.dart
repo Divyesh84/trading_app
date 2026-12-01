@@ -21,11 +21,16 @@ class FlashingPrice extends StatefulWidget {
     required this.quote,
     this.style,
     this.showCurrencySymbol = false,
+    this.colorByChange = false,
   });
 
   final ValueListenable<Quote> quote;
   final TextStyle? style;
   final bool showCurrencySymbol;
+
+  /// Colour the price green/red by its change since the previous close,
+  /// as broker watchlists do.
+  final bool colorByChange;
 
   @override
   State<FlashingPrice> createState() => FlashingPriceState();
@@ -104,11 +109,14 @@ class FlashingPriceState extends State<FlashingPrice> with SingleTickerProviderS
       _Flash.down => colors.loss,
       _Flash.none => Colors.transparent,
     };
+    final textColor = widget.colorByChange
+        ? colors.forAmount(_price - widget.quote.value.previousClose)
+        : widget.style?.color;
     final text = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
       child: Text(
         MoneyFormat.format(_price, symbol: widget.showCurrencySymbol),
-        style: widget.style.tabular,
+        style: widget.style.tabular.copyWith(color: textColor),
         maxLines: 1,
         softWrap: false,
       ),
@@ -118,7 +126,7 @@ class FlashingPriceState extends State<FlashingPrice> with SingleTickerProviderS
       child: text,
       builder: (context, child) => DecoratedBox(
         decoration: BoxDecoration(
-          color: highlight.withValues(alpha: 0.32 * (1 - _fade.value)),
+          color: highlight.withValues(alpha: 0.22 * (1 - _fade.value)),
           borderRadius: BorderRadius.circular(4),
         ),
         child: child,

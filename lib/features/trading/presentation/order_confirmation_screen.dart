@@ -22,7 +22,7 @@ class OrderConfirmationScreen extends StatelessWidget {
     final holding = portfolio.holdings[order.symbol];
     final theme = Theme.of(context);
     final colors = MarketColors.of(context);
-    final sideColor = order.side == OrderSide.buy ? colors.gain : colors.loss;
+    final sideColor = order.side == OrderSide.buy ? colors.buy : colors.sell;
     final verb = order.side == OrderSide.buy ? 'Bought' : 'Sold';
     final realized = order.realizedPnl;
 
@@ -49,7 +49,6 @@ class OrderConfirmationScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Card(
-            margin: EdgeInsets.zero,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Column(

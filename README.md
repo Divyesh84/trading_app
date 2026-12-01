@@ -137,9 +137,13 @@ The model runs in `double` internally, but what leaves the feed is always an exa
 
 ## UI notes for dense data
 
-* Fixed numeric columns and tabular figures, so numbers line up and don't shift as they tick.
-* Change and P&L are coloured by sign, with gain/loss colours tuned separately for light and dark themes (follows the system setting).
-* The market overview shows day high/low per row and a breadth bar (advancers vs decliners).
+The visual language follows the conventions of Indian broker apps (flat white or near-black surfaces, hairline dividers, one blue accent):
+
+* **Watchlist:** simulated index strip at the top (`021 INDEX`, `021 BANK`: equal-weighted indices computed from the same feed), underline tabs per watchlist, a "Search & add" bar, and rows with the LTP coloured by the day's change over a neutral change line. A briefcase badge shows the quantity held.
+* **Markets:** fixed numeric columns, a change-% pill, and a day-range bar per row (low → high with a dot at the LTP), plus a market-breadth bar.
+* **Order ticket:** an order-window layout with a header coloured by side (blue = buy, orange = sell, deliberately not green/red, so a buy isn't read as "profit"), a Buy/Sell switch, the live LTP, qty and price fields, and required vs available funds next to the action button.
+* **Holdings / Orders:** compact three-line rows (`Qty · Avg` / symbol and P&L / current value and LTP), a summary card with a P&L pill, and side and status tags on orders.
+* Tabular figures throughout, so numbers line up and don't shift as they tick. Separate light and dark palettes follow the system setting.
 * Errors appear inline next to what they're about, rather than in transient toasts.
 
 ## Trade-offs and possible next steps
