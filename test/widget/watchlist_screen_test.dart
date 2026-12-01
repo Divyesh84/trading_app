@@ -128,14 +128,17 @@ void main() {
     expect(controller.watchlists[1].name, 'Private Banks');
     expect(find.text('Private Banks'), findsWidgets);
 
-    // Drag it above "My Watchlist" by its handle.
+    // Drag it above "My Watchlist" by its handle. Move in small steps like a
+    // finger does: the list only picks a new slot when the dragged row's top
+    // edge passes through the upper half of another row, so one large jump
+    // can skip that zone entirely.
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(ValueKey('drag-${banks.id}'))),
     );
-    await gesture.moveBy(const Offset(0, -20));
-    await tester.pump();
-    await gesture.moveBy(const Offset(0, -80));
-    await tester.pump();
+    for (var i = 0; i < 12; i++) {
+      await gesture.moveBy(const Offset(0, -8));
+      await tester.pump();
+    }
     await gesture.up();
     await tester.pumpAndSettle();
     expect(controller.watchlists.map((w) => w.id), [banks.id, mine.id]);
