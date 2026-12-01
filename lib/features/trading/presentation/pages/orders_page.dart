@@ -1,28 +1,30 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/app/app_scope.dart';
-import 'package:trading_app/app/app_services.dart';
-import 'package:trading_app/core/utils/money_format.dart';
-import 'package:trading_app/core/theme/market_colors.dart';
-import 'package:trading_app/core/theme/numeric_text.dart';
-import 'package:trading_app/core/utils/time_format.dart';
 import 'package:trading_app/core/shared/widgets/empty_state.dart';
 import 'package:trading_app/core/shared/widgets/sheet_layout.dart';
+import 'package:trading_app/core/theme/market_colors.dart';
+import 'package:trading_app/core/theme/numeric_text.dart';
+import 'package:trading_app/core/utils/money_format.dart';
+import 'package:trading_app/core/utils/time_format.dart';
+import 'package:trading_app/features/home/presentation/home_tab.dart';
 import 'package:trading_app/features/market/presentation/widgets/feed_status_button.dart';
 import 'package:trading_app/features/trading/domain/entities/order.dart';
 import 'package:trading_app/features/trading/domain/entities/portfolio.dart';
 import 'package:trading_app/features/trading/presentation/bloc/portfolio_bloc.dart';
-import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
+import 'package:trading_app/features/trading/presentation/pages/order_ticket_page.dart';
 import 'package:trading_app/features/trading/presentation/widgets/trade_fab.dart';
 
+// Keys for finding these widgets in tests.
+const ValueKey<String> walletBalanceKey = ValueKey('wallet-balance');
+
 /// Order history (persisted), newest first, with the wallet balance.
-class OrdersScreen extends StatelessWidget {
-  const OrdersScreen({super.key});
+class OrdersPage extends StatelessWidget {
+  const OrdersPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final services = AppScope.of(context);
     return BlocBuilder<PortfolioBloc, Portfolio>(
       builder: (context, portfolio) {
         final orders = portfolio.orders;
@@ -54,7 +56,7 @@ class OrdersScreen extends StatelessWidget {
                       ),
                       Text(
                         MoneyFormat.format(portfolio.cash),
-                        key: const Key('wallet-balance'),
+                        key: walletBalanceKey,
                         style: theme.textTheme.titleMedium.tabular.copyWith(fontWeight: FontWeight.w600),
                       ),
                     ],
@@ -68,7 +70,7 @@ class OrdersScreen extends StatelessWidget {
                     title: 'No orders yet',
                     message: 'Orders you place from the Buy/Sell ticket are listed here.',
                     actionLabel: 'Browse markets',
-                    onAction: () => services.currentTab.value = HomeTab.market,
+                    onAction: () => context.go(HomeTab.market.route),
                   )
                 : Column(
                     children: [
@@ -120,7 +122,7 @@ class _OrderTile extends StatelessWidget {
     final realized = order.realizedPnl;
 
     return InkWell(
-      onTap: () => OrderTicketScreen.open(context, order.symbol, side: order.side),
+      onTap: () => OrderTicketPage.open(context, order.symbol, side: order.side),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Column(

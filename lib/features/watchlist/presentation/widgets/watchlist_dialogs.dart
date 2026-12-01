@@ -6,6 +6,9 @@ import 'package:trading_app/features/watchlist/domain/entities/watchlist_collect
 import 'package:trading_app/features/watchlist/domain/failures/watchlist_failure.dart';
 import 'package:trading_app/features/watchlist/presentation/bloc/watchlist_bloc.dart';
 
+// Keys for finding these widgets in tests.
+const ValueKey<String> watchlistNameFieldKey = ValueKey('watchlist-name-field');
+
 /// Asks for a new watchlist name and creates it. The name is checked as
 /// it's typed, with the same rules the create use case enforces.
 Future<void> createWatchlist(BuildContext context) async {
@@ -114,7 +117,7 @@ class _NameDialogState extends State<_NameDialog> {
     return AlertDialog(
       title: Text(widget.title),
       content: TextField(
-        key: const Key('watchlist-name-field'),
+        key: watchlistNameFieldKey,
         controller: _name,
         autofocus: true,
         maxLength: WatchlistCollection.maxNameLength,

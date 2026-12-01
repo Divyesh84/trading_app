@@ -2,7 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:trading_app/core/services/database/key_value_store.dart';
-import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
+import 'package:trading_app/features/trading/presentation/pages/order_ticket_page.dart';
+import 'package:trading_app/features/watchlist/presentation/pages/watchlist_page.dart';
+import 'package:trading_app/features/watchlist/presentation/widgets/manage_watchlists_sheet.dart';
+import 'package:trading_app/features/watchlist/presentation/widgets/watchlist_dialogs.dart';
 
 import '../support/app_harness.dart';
 
@@ -86,28 +89,28 @@ void main() {
     app.watchlists.create('Empty one');
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('empty-watchlist')), findsOneWidget);
+    expect(find.byKey(emptyWatchlistKey), findsOneWidget);
     expect(find.text('Add stocks'), findsWidgets);
   });
 
   testWidgets('creates a watchlist from the manage sheet, validating the name', (tester) async {
     final app = await pumpTradingApp(tester);
 
-    await tester.tap(find.byKey(const Key('manage-watchlists')));
+    await tester.tap(find.byKey(manageWatchlistsKey));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('new-watchlist')));
+    await tester.tap(find.byKey(newWatchlistKey));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('watchlist-name-field')), 'banks');
+    await tester.enterText(find.byKey(watchlistNameFieldKey), 'banks');
     await tester.tap(find.text('Create'));
     await tester.pump();
     expect(find.textContaining('already have a watchlist'), findsOneWidget);
 
-    await tester.enterText(find.byKey(const Key('watchlist-name-field')), 'Pharma');
+    await tester.enterText(find.byKey(watchlistNameFieldKey), 'Pharma');
     await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();
 
     expect(app.watchlists.selected!.name, 'Pharma');
-    expect(find.byKey(const Key('empty-watchlist')), findsOneWidget);
+    expect(find.byKey(emptyWatchlistKey), findsOneWidget);
   });
 
   testWidgets('manage sheet renames, reorders and deletes watchlists', (tester) async {
@@ -116,13 +119,13 @@ void main() {
     final mine = controller.watchlists[0];
     final banks = controller.watchlists[1];
 
-    await tester.tap(find.byKey(const Key('manage-watchlists')));
+    await tester.tap(find.byKey(manageWatchlistsKey));
     await tester.pumpAndSettle();
 
     // Rename "Banks" (validated by the same dialog as create).
     await tester.tap(find.byKey(ValueKey('rename-${banks.id}')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('watchlist-name-field')), 'Private Banks');
+    await tester.enterText(find.byKey(watchlistNameFieldKey), 'Private Banks');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(controller.watchlists[1].name, 'Private Banks');
@@ -158,7 +161,7 @@ void main() {
     await tester.tap(find.text('TCS'));
     await tester.pumpAndSettle();
 
-    final ticket = tester.widget<OrderTicketScreen>(find.byType(OrderTicketScreen));
+    final ticket = tester.widget<OrderTicketPage>(find.byType(OrderTicketPage));
     expect(ticket.symbol, 'TCS');
     expect(find.text('Tata Consultancy Services'), findsOneWidget);
   });

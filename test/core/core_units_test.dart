@@ -2,15 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:trading_app/core/shared/entities/money.dart';
-import 'package:trading_app/core/utils/money_format.dart';
-import 'package:trading_app/core/shared/entities/percent.dart';
 import 'package:trading_app/core/services/database/key_value_store.dart';
+import 'package:trading_app/core/shared/entities/money.dart';
+import 'package:trading_app/core/shared/entities/percent.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
+import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/features/holdings/domain/entities/holdings_sort.dart';
 import 'package:trading_app/features/market/data/datasource/mock_market_feed_datasource.dart';
-import 'package:trading_app/features/market/domain/entities/quote.dart';
 import 'package:trading_app/features/market/domain/entities/price_tick.dart';
+import 'package:trading_app/features/market/domain/entities/quote.dart';
 import 'package:trading_app/features/market/domain/entities/stock.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_change.dart';
 

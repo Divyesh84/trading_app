@@ -1,17 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/app/app_scope.dart';
-import 'package:trading_app/app/app_services.dart';
 import 'package:trading_app/core/injector/injector.dart';
 import 'package:trading_app/core/injector/injector_instance.dart';
 import 'package:trading_app/core/services/database/key_value_store.dart';
+import 'package:trading_app/features/holdings/presentation/bloc/holdings_sort_cubit.dart';
 import 'package:trading_app/features/market/data/datasource/market_feed_datasource.dart';
 import 'package:trading_app/features/market/data/datasource/mock_market_feed_datasource.dart';
 import 'package:trading_app/features/market/domain/repositories/market_repository.dart';
 import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
 import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
-import 'package:trading_app/features/holdings/presentation/bloc/holdings_sort_cubit.dart';
+import 'package:trading_app/features/settings/presentation/bloc/app_settings_cubit.dart';
 import 'package:trading_app/features/settings/presentation/bloc/reset_portfolio_cubit.dart';
 import 'package:trading_app/features/trading/domain/entities/portfolio.dart';
 import 'package:trading_app/features/trading/domain/repositories/portfolio_repository.dart';
@@ -54,6 +52,7 @@ void main() {
     expect(getIt<PortfolioBloc>().state, Portfolio.initial());
     expect(getIt<HoldingsSortCubit>(), isNot(same(getIt<HoldingsSortCubit>())));
     expect(getIt<ResetPortfolioCubit>().state, const ResetPortfolioIdle());
+    expect(getIt<AppSettingsCubit>().state, const AppSettingsState());
 
     final ticket = getIt<OrderTicketBloc>(param1: const OrderTicketParam(symbol: 'TCS'));
     expect(ticket.state.symbol, 'TCS');
@@ -70,21 +69,8 @@ void main() {
 
     expect(getIt<MarketFeedDataSource>(), isA<MockMarketFeedDataSource>());
     expect(getIt<MarketRepository>().feedStatus.isRateAdjustable, isTrue);
-    expect(getIt<AppServices>().currentTab.value, HomeTab.watchlist);
 
     // Runs the registered dispose callbacks (stops the feed's timer).
     await getIt.reset();
-  });
-
-  test('AppScope notifies only when the services object changes', () async {
-    configureDependencies(storage: InMemoryKeyValueStore(), feed: ManualMarketFeed());
-    final a = getIt<AppServices>();
-    await getIt.reset(dispose: false);
-    configureDependencies(storage: InMemoryKeyValueStore(), feed: ManualMarketFeed());
-    final b = getIt<AppServices>();
-
-    final scope = AppScope(services: a, child: const SizedBox());
-    expect(scope.updateShouldNotify(AppScope(services: a, child: const SizedBox())), isFalse);
-    expect(scope.updateShouldNotify(AppScope(services: b, child: const SizedBox())), isTrue);
   });
 }

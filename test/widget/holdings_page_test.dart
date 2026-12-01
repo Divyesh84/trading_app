@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:trading_app/core/shared/entities/money.dart';
+import 'package:trading_app/features/holdings/presentation/pages/holdings_page.dart';
 import 'package:trading_app/features/trading/domain/entities/order.dart';
-import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
+import 'package:trading_app/features/trading/presentation/pages/order_ticket_page.dart';
 
 import '../support/app_harness.dart';
 
@@ -45,10 +46,10 @@ void main() {
     final rowSum = ['TCS', 'ITC', 'SBIN']
         .map((s) => shownMoney(tester, ValueKey('pnl-$s')))
         .fold(Money.zero, (a, b) => a + b);
-    expect(shownMoney(tester, const Key('summary-pnl')), rowSum);
-    expect(shownMoney(tester, const Key('summary-pnl')), Money.parse('100.00'));
-    expect(shownMoney(tester, const Key('summary-invested')), Money.parse('91375.00'));
-    expect(shownMoney(tester, const Key('summary-current')), Money.parse('91475.00'));
+    expect(shownMoney(tester, summaryPnlKey), rowSum);
+    expect(shownMoney(tester, summaryPnlKey), Money.parse('100.00'));
+    expect(shownMoney(tester, summaryInvestedKey), Money.parse('91375.00'));
+    expect(shownMoney(tester, summaryCurrentKey), Money.parse('91475.00'));
   });
 
   testWidgets('defaults to P&L descending and re-sorts as a row turns from loss to gain',
@@ -71,7 +72,7 @@ void main() {
   testWidgets('can sort by symbol', (tester) async {
     await pumpWithHoldings(tester);
 
-    await tester.tap(find.byKey(const Key('sort-field')));
+    await tester.tap(find.byKey(sortFieldKey));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Symbol').last);
     await tester.pumpAndSettle();
@@ -97,6 +98,6 @@ void main() {
     await tester.tap(find.text('ITC'));
     await tester.pumpAndSettle();
 
-    expect(tester.widget<OrderTicketScreen>(find.byType(OrderTicketScreen)).symbol, 'ITC');
+    expect(tester.widget<OrderTicketPage>(find.byType(OrderTicketPage)).symbol, 'ITC');
   });
 }

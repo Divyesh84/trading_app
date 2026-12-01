@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
 import 'package:trading_app/features/market/domain/entities/feed_status.dart';
 import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
-import 'package:trading_app/features/settings/presentation/feed_settings_sheet.dart';
+import 'package:trading_app/features/settings/presentation/widgets/feed_settings_sheet.dart';
 
 /// Compact "● LIVE" pill for app bars: shows whether prices are flowing and
 /// opens the debug feed settings. Has its own surface so it reads on any

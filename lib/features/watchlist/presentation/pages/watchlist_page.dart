@@ -1,21 +1,26 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/core/theme/numeric_text.dart';
 import 'package:trading_app/core/shared/widgets/empty_state.dart';
 import 'package:trading_app/core/shared/widgets/sheet_layout.dart';
+import 'package:trading_app/core/theme/numeric_text.dart';
 import 'package:trading_app/features/market/domain/entities/stock.dart';
 import 'package:trading_app/features/market/presentation/widgets/feed_status_button.dart';
 import 'package:trading_app/features/market/presentation/widgets/market_index_strip.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_row.dart';
-import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
+import 'package:trading_app/features/trading/presentation/pages/order_ticket_page.dart';
 import 'package:trading_app/features/trading/presentation/widgets/trade_fab.dart';
 import 'package:trading_app/features/watchlist/domain/entities/watchlist.dart';
 import 'package:trading_app/features/watchlist/domain/entities/watchlist_collection.dart';
 import 'package:trading_app/features/watchlist/presentation/bloc/watchlist_bloc.dart';
-import 'package:trading_app/features/watchlist/presentation/manage_watchlists_sheet.dart';
-import 'package:trading_app/features/watchlist/presentation/stock_picker_sheet.dart';
-import 'package:trading_app/features/watchlist/presentation/watchlist_dialogs.dart';
+import 'package:trading_app/features/watchlist/presentation/widgets/manage_watchlists_sheet.dart';
+import 'package:trading_app/features/watchlist/presentation/widgets/stock_picker_sheet.dart';
+import 'package:trading_app/features/watchlist/presentation/widgets/watchlist_dialogs.dart';
+
+// Keys for finding these widgets in tests.
+const ValueKey<String> emptyWatchlistKey = ValueKey('empty-watchlist');
+const ValueKey<String> manageWatchlistsKey = ValueKey('manage-watchlists');
+const ValueKey<String> searchAddKey = ValueKey('search-add');
 
 /// Watchlists: switch between lists, search & add stocks, long-press to
 /// reorder, swipe to remove, tap to trade.
@@ -23,8 +28,8 @@ import 'package:trading_app/features/watchlist/presentation/watchlist_dialogs.da
 /// This screen rebuilds when the *lists* change (add, remove, reorder...),
 /// never on price ticks; each row's price cells listen to their own quote.
 /// A change that can't be made is shown as a snackbar.
-class WatchlistScreen extends StatelessWidget {
-  const WatchlistScreen({super.key});
+class WatchlistPage extends StatelessWidget {
+  const WatchlistPage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +68,7 @@ class WatchlistScreen extends StatelessWidget {
                   onAction: () => createWatchlist(context),
                 ),
               Watchlist watchlist when watchlist.isEmpty => EmptyState(
-                  key: const Key('empty-watchlist'),
+                  key: emptyWatchlistKey,
                   icon: Icons.playlist_add,
                   title: '"${watchlist.name}" is empty',
                   message: 'Search and add stocks to see their live prices here.',
@@ -127,7 +132,7 @@ class _WatchlistTabs extends StatelessWidget {
                   color: theme.colorScheme.primary.withValues(alpha: 0.14),
                   shape: const CircleBorder(),
                   child: InkWell(
-                    key: const Key('manage-watchlists'),
+                    key: manageWatchlistsKey,
                     customBorder: const CircleBorder(),
                     onTap: () => manageWatchlists(context),
                     child: SizedBox.square(
@@ -214,7 +219,7 @@ class _SearchAddBar extends StatelessWidget {
         shadowColor: Colors.black.withValues(alpha: 0.25),
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
-          key: const Key('search-add'),
+          key: searchAddKey,
           borderRadius: BorderRadius.circular(10),
           onTap: onTap,
           child: Padding(
@@ -306,7 +311,7 @@ class _WatchlistBody extends StatelessWidget {
                   QuoteRow(
                     key: ValueKey('row-$symbol'),
                     symbol: symbol,
-                    onTap: () => OrderTicketScreen.open(context, symbol),
+                    onTap: () => OrderTicketPage.open(context, symbol),
                   ),
                   const Divider(height: 1, indent: 16),
                 ],

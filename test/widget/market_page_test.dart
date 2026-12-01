@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:trading_app/core/shared/entities/money.dart';
 import 'package:trading_app/features/market/domain/entities/stock.dart';
-import 'package:trading_app/features/market/presentation/market_screen.dart';
+import 'package:trading_app/features/market/presentation/pages/market_page.dart';
 
 import '../support/app_harness.dart';
 

@@ -1,20 +1,20 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/app/app_scope.dart';
-import 'package:trading_app/app/app_services.dart';
 import 'package:trading_app/core/injector/injector_instance.dart';
 import 'package:trading_app/core/shared/entities/money.dart';
-import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/core/shared/entities/percent.dart';
-import 'package:trading_app/core/theme/market_colors.dart';
-import 'package:trading_app/core/theme/numeric_text.dart';
 import 'package:trading_app/core/shared/widgets/empty_state.dart';
 import 'package:trading_app/core/shared/widgets/sheet_layout.dart';
+import 'package:trading_app/core/theme/market_colors.dart';
+import 'package:trading_app/core/theme/numeric_text.dart';
+import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/features/holdings/domain/entities/holdings_sort.dart';
 import 'package:trading_app/features/holdings/domain/entities/portfolio_summary.dart';
 import 'package:trading_app/features/holdings/presentation/bloc/holdings_sort_cubit.dart';
+import 'package:trading_app/features/home/presentation/home_tab.dart';
 import 'package:trading_app/features/market/domain/entities/market_snapshot.dart';
 import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
 import 'package:trading_app/features/market/presentation/widgets/feed_status_button.dart';
@@ -23,17 +23,25 @@ import 'package:trading_app/features/market/presentation/widgets/quote_builder.d
 import 'package:trading_app/features/trading/domain/entities/holding.dart';
 import 'package:trading_app/features/trading/domain/entities/portfolio.dart';
 import 'package:trading_app/features/trading/presentation/bloc/portfolio_bloc.dart';
-import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
+import 'package:trading_app/features/trading/presentation/pages/order_ticket_page.dart';
 import 'package:trading_app/features/trading/presentation/widgets/trade_fab.dart';
+
+// Keys for finding these widgets in tests.
+const ValueKey<String> sortDirectionKey = ValueKey('sort-direction');
+const ValueKey<String> sortFieldKey = ValueKey('sort-field');
+const ValueKey<String> summaryCashKey = ValueKey('summary-cash');
+const ValueKey<String> summaryCurrentKey = ValueKey('summary-current');
+const ValueKey<String> summaryInvestedKey = ValueKey('summary-invested');
+const ValueKey<String> summaryPnlKey = ValueKey('summary-pnl');
+const ValueKey<String> summaryPnlPercentKey = ValueKey('summary-pnl-percent');
 
 /// Portfolio view: live totals at the top, then every position with live
 /// LTP and P&L, sortable by P&L, symbol or current value.
-class HoldingsScreen extends StatelessWidget {
-  const HoldingsScreen({super.key});
+class HoldingsPage extends StatelessWidget {
+  const HoldingsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final services = AppScope.of(context);
     return BlocProvider(
       create: (_) => getIt<HoldingsSortCubit>(),
       // Rebuilds when an order fills, not on price ticks: the summary and
@@ -56,7 +64,7 @@ class HoldingsScreen extends StatelessWidget {
                       message: 'Buy a stock from your watchlist or the market overview '
                           'and it will appear here with live P&L.',
                       actionLabel: 'Go to watchlist',
-                      onAction: () => services.currentTab.value = HomeTab.watchlist,
+                      onAction: () => context.go(HomeTab.watchlist.route),
                     )
                   : BlocBuilder<HoldingsSortCubit, HoldingsSort>(
                       builder: (context, sort) => Column(
@@ -114,14 +122,14 @@ class HoldingsSummaryCard extends StatelessWidget {
                         child: _Figure(
                           label: 'Invested',
                           value: MoneyFormat.format(summary.invested),
-                          valueKey: const Key('summary-invested'),
+                          valueKey: summaryInvestedKey,
                         ),
                       ),
                       Expanded(
                         child: _Figure(
                           label: 'Current',
                           value: MoneyFormat.format(summary.currentValue),
-                          valueKey: const Key('summary-current'),
+                          valueKey: summaryCurrentKey,
                           alignEnd: true,
                         ),
                       ),
@@ -142,7 +150,7 @@ class HoldingsSummaryCard extends StatelessWidget {
                       ),
                       Text(
                         MoneyFormat.format(summary.pnl, signed: true),
-                        key: const Key('summary-pnl'),
+                        key: summaryPnlKey,
                         style: theme.textTheme.titleLarge.tabular.copyWith(
                           color: pnlColor,
                           fontWeight: FontWeight.w700,
@@ -150,7 +158,7 @@ class HoldingsSummaryCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       PercentPill(
-                        key: const Key('summary-pnl-percent'),
+                        key: summaryPnlPercentKey,
                         percent: summary.pnlPercent,
                         color: pnlColor,
                       ),
@@ -162,7 +170,7 @@ class HoldingsSummaryCard extends StatelessWidget {
                       Expanded(child: Text('Available cash', style: muted)),
                       Text(
                         MoneyFormat.format(cash),
-                        key: const Key('summary-cash'),
+                        key: summaryCashKey,
                         style: muted.tabular,
                       ),
                     ],
@@ -260,7 +268,7 @@ class _SortBar extends StatelessWidget {
             ),
           ),
           PopupMenuButton<HoldingsSortField>(
-            key: const Key('sort-field'),
+            key: sortFieldKey,
             tooltip: 'Sort by',
             initialValue: sort.field,
             onSelected: context.read<HoldingsSortCubit>().sortBy,
@@ -284,7 +292,7 @@ class _SortBar extends StatelessWidget {
             ),
           ),
           IconButton(
-            key: const Key('sort-direction'),
+            key: sortDirectionKey,
             tooltip: sort.descending ? 'Descending' : 'Ascending',
             onPressed: context.read<HoldingsSortCubit>().reverse,
             icon: Icon(
@@ -374,7 +382,7 @@ class _HoldingsListState extends State<HoldingsList> {
           children: [
             HoldingRow(
               holding: holding,
-              onTap: () => OrderTicketScreen.open(context, holding.symbol),
+              onTap: () => OrderTicketPage.open(context, holding.symbol),
             ),
             const Divider(height: 1, indent: 16),
           ],

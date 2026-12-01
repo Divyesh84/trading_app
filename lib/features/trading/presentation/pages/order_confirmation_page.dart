@@ -1,27 +1,37 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/app/app_scope.dart';
-import 'package:trading_app/app/app_services.dart';
-import 'package:trading_app/core/utils/money_format.dart';
+import 'package:trading_app/core/shared/widgets/empty_state.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
+import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/core/utils/time_format.dart';
+import 'package:trading_app/features/home/presentation/home_tab.dart';
 import 'package:trading_app/features/trading/domain/entities/order.dart';
 import 'package:trading_app/features/trading/presentation/bloc/portfolio_bloc.dart';
 
+// Keys for finding these widgets in tests.
+const ValueKey<String> confirmationTitleKey = ValueKey('confirmation-title');
+
 /// Shown after a successful order: what filled, at what price, and the
 /// resulting wallet balance and position.
-class OrderConfirmationScreen extends StatelessWidget {
-  const OrderConfirmationScreen({super.key, required this.order});
+class OrderConfirmationPage extends StatelessWidget {
+  const OrderConfirmationPage({super.key, required this.orderId});
 
-  final Order order;
+  /// The order, looked up in the order history.
+  final String orderId;
+
+  static const String path = '/order/:orderId';
+
+  static String route(String orderId) => '/order/${Uri.encodeComponent(orderId)}';
 
   @override
   Widget build(BuildContext context) {
-    final services = AppScope.of(context);
     // The portfolio after this order (and any placed since).
     final portfolio = context.watch<PortfolioBloc>().state;
+    final order = portfolio.orders.where((order) => order.id == orderId).firstOrNull;
+    if (order == null) return const _OrderNotFound();
     final holding = portfolio.holdings[order.symbol];
     final theme = Theme.of(context);
     final colors = MarketColors.of(context);
@@ -40,7 +50,7 @@ class OrderConfirmationScreen extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             '$verb ${MoneyFormat.quantity(order.quantity)} ${order.symbol}',
-            key: const Key('confirmation-title'),
+            key: confirmationTitleKey,
             textAlign: TextAlign.center,
             style: theme.textTheme.headlineSmall,
           ),
@@ -91,17 +101,14 @@ class OrderConfirmationScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () {
-                    services.currentTab.value = HomeTab.holdings;
-                    Navigator.of(context).popUntil((route) => route.isFirst);
-                  },
+                  onPressed: () => context.go(HomeTab.holdings.route),
                   child: const Text('View holdings'),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: FilledButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => context.pop(),
                   child: const Text('Done'),
                 ),
               ),
@@ -147,6 +154,26 @@ class _DetailRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// An order that is no longer in the history (the account was reset, or a
+/// link to an old order was opened).
+class _OrderNotFound extends StatelessWidget {
+  const _OrderNotFound();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Order')),
+      body: EmptyState(
+        icon: Icons.receipt_long_outlined,
+        title: 'Order not found',
+        message: 'It is no longer in your order history.',
+        actionLabel: 'View orders',
+        onAction: () => context.go(HomeTab.orders.route),
       ),
     );
   }

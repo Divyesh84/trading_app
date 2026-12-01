@@ -2,9 +2,9 @@ import 'package:dartz/dartz.dart' show Left, Right;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:trading_app/features/watchlist/domain/failures/watchlist_failure.dart';
 import 'package:trading_app/features/watchlist/domain/entities/watchlist.dart';
 import 'package:trading_app/features/watchlist/domain/entities/watchlist_collection.dart';
+import 'package:trading_app/features/watchlist/domain/failures/watchlist_failure.dart';
 import 'package:trading_app/features/watchlist/domain/usecases/create_watchlist.dart';
 
 import '../../../../support/mocks.dart';

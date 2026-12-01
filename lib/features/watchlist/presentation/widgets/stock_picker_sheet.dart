@@ -6,6 +6,10 @@ import 'package:trading_app/features/market/presentation/widgets/quote_builder.d
 import 'package:trading_app/features/market/presentation/widgets/quote_row.dart';
 import 'package:trading_app/features/watchlist/domain/entities/watchlist.dart';
 
+// Keys for finding these widgets in tests.
+const ValueKey<String> pickerSaveKey = ValueKey('picker-save');
+const ValueKey<String> pickerSearchKey = ValueKey('picker-search');
+
 /// Search over all tradable stocks with the watchlist's members ticked.
 /// Returns the new selection, or null if dismissed.
 Future<Set<String>?> showStockPicker(BuildContext context, Watchlist watchlist) =>
@@ -89,7 +93,7 @@ class _StockPickerSheetState extends State<StockPickerSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               child: TextField(
-                key: const Key('picker-search'),
+                key: pickerSearchKey,
                 controller: _query,
                 autofocus: true,
                 textInputAction: TextInputAction.search,
@@ -155,7 +159,7 @@ class _StockPickerSheetState extends State<StockPickerSheet> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 child: FilledButton(
-                  key: const Key('picker-save'),
+                  key: pickerSaveKey,
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                   onPressed: unchanged ? null : () => Navigator.of(context).pop(Set.of(_selected)),
                   child: const Text('Save'),

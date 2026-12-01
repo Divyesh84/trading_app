@@ -4,12 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/app/app_scope.dart';
 import 'package:trading_app/core/injector/injector_instance.dart';
-import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
+import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
 import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
+import 'package:trading_app/features/settings/presentation/bloc/app_settings_cubit.dart';
 import 'package:trading_app/features/settings/presentation/bloc/reset_portfolio_cubit.dart';
 import 'package:trading_app/features/trading/domain/entities/portfolio.dart';
 
@@ -63,7 +63,6 @@ class _FeedSettingsSheetState extends State<FeedSettingsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final services = AppScope.of(context);
     final feed = context.read<MarketFeedCubit>();
     final status = context.watch<MarketFeedCubit>().state;
     final ticksPerSecondPerStock = status.ticksPerSecondPerStock;
@@ -121,14 +120,16 @@ class _FeedSettingsSheetState extends State<FeedSettingsSheet> {
             ],
             if (!kIsWeb) ...[
               const SizedBox(height: 8),
-              ValueListenableBuilder<bool>(
-                valueListenable: services.settings.showPerformanceOverlay,
-                builder: (context, show, _) => SwitchListTile(
+              BlocBuilder<AppSettingsCubit, AppSettingsState>(
+                builder: (context, settings) => SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Performance overlay'),
                   subtitle: const Text('Frame timing graphs for checking jank under load'),
-                  value: show,
-                  onChanged: (value) => services.settings.showPerformanceOverlay.value = value,
+                  value: settings.showPerformanceOverlay,
+                  onChanged: (show) {
+                    final cubit = context.read<AppSettingsCubit>();
+                    show ? cubit.showPerformanceOverlay() : cubit.hidePerformanceOverlay();
+                  },
                 ),
               ),
             ],

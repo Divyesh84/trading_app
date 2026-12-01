@@ -1,15 +1,15 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/core/injector/injector_instance.dart';
-import 'package:trading_app/core/utils/money_format.dart';
+import 'package:trading_app/core/shared/widgets/inline_message.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
-import 'package:trading_app/core/shared/widgets/inline_message.dart';
+import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/features/market/domain/entities/quote.dart';
 import 'package:trading_app/features/market/domain/entities/stock.dart';
 import 'package:trading_app/features/market/presentation/widgets/feed_status_button.dart';
@@ -19,8 +19,20 @@ import 'package:trading_app/features/market/presentation/widgets/quote_row.dart'
 import 'package:trading_app/features/market/presentation/widgets/stock_selector_sheet.dart';
 import 'package:trading_app/features/trading/domain/entities/order.dart';
 import 'package:trading_app/features/trading/presentation/bloc/order_ticket_bloc.dart';
-import 'package:trading_app/features/trading/presentation/order_confirmation_screen.dart';
+import 'package:trading_app/features/trading/presentation/pages/order_confirmation_page.dart';
 import 'package:trading_app/features/trading/presentation/ui_models/quantity_input.dart';
+
+// Keys for finding these widgets in tests.
+const ValueKey<String> availableBalanceKey = ValueKey('available-balance');
+const ValueKey<String> heldQuantityKey = ValueKey('held-quantity');
+const ValueKey<String> orderErrorKey = ValueKey('order-error');
+const ValueKey<String> orderValueKey = ValueKey('order-value');
+const ValueKey<String> quantityFieldKey = ValueKey('quantity-field');
+const ValueKey<String> sideSelectorKey = ValueKey('side-selector');
+const ValueKey<String> stockFieldKey = ValueKey('stock-field');
+const ValueKey<String> submitErrorKey = ValueKey('submit-error');
+const ValueKey<String> submitOrderKey = ValueKey('submit-order');
+const ValueKey<String> ticketLtpKey = ValueKey('ticket-ltp');
 
 /// Buy/Sell ticket for a simulated market order on one instrument.
 ///
@@ -32,8 +44,8 @@ import 'package:trading_app/features/trading/presentation/ui_models/quantity_inp
 /// live as prices tick ([OrderTicketBloc]). Validation is shown inline, and
 /// submit is only enabled when the order would be accepted at the current
 /// price. The order itself fills at the LTP at the moment it is processed.
-class OrderTicketScreen extends StatelessWidget {
-  const OrderTicketScreen({
+class OrderTicketPage extends StatelessWidget {
+  const OrderTicketPage({
     super.key,
     this.symbol,
     this.initialSide = OrderSide.buy,
@@ -43,17 +55,23 @@ class OrderTicketScreen extends StatelessWidget {
   final String? symbol;
   final OrderSide initialSide;
 
+  static const String path = '/ticket';
+
+  /// `/ticket`, `/ticket?symbol=TCS` or `/ticket?symbol=TCS&side=sell`.
+  static String route({String? symbol, OrderSide side = OrderSide.buy}) {
+    final query = {'symbol': ?symbol, if (side != OrderSide.buy) 'side': side.name};
+    // An empty map would still add a bare '?'.
+    return Uri(path: path, queryParameters: query.isEmpty ? null : query).toString();
+  }
+
+  /// Opens the ticket over the current page; Done on the confirmation
+  /// comes back here.
   static Future<void> open(
     BuildContext context,
     String? symbol, {
     OrderSide side = OrderSide.buy,
-  }) {
-    return Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => OrderTicketScreen(symbol: symbol, initialSide: side),
-      ),
-    );
-  }
+  }) =>
+      context.push<void>(route(symbol: symbol, side: side));
 
   @override
   Widget build(BuildContext context) {
@@ -111,13 +129,11 @@ class _OrderTicketViewState extends State<_OrderTicketView> {
     if (picked != null) bloc.add(SelectStockEvent(picked));
   }
 
+  /// The confirmation replaces the ticket, so Done goes back to where the
+  /// ticket was opened.
   void _openConfirmation(BuildContext context, OrderTicketState state) {
     if (state.submission case SubmissionSucceeded(:final order)) {
-      unawaited(
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute<void>(builder: (_) => OrderConfirmationScreen(order: order)),
-        ),
-      );
+      context.pushReplacement(OrderConfirmationPage.route(order.id));
     }
   }
 
@@ -223,7 +239,7 @@ class _OrderTicketViewState extends State<_OrderTicketView> {
                       const _OrderSummary(),
                     if (submitFailure != null) ...[
                       const SizedBox(height: 12),
-                      InlineMessage.error(submitFailure.message, key: const Key('submit-error')),
+                      InlineMessage.error(submitFailure.message, key: submitErrorKey),
                     ],
                   ],
                 ),
@@ -310,7 +326,7 @@ class _TicketHeader extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           FlashingPrice(
-                            key: const ValueKey('ticket-ltp'),
+                            key: ticketLtpKey,
                             quote: quote,
                             showCurrencySymbol: true,
                             flash: false,
@@ -358,7 +374,7 @@ class _SideSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700);
     return Container(
-      key: const Key('side-selector'),
+      key: sideSelectorKey,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: onColor.withValues(alpha: 0.18),
@@ -405,7 +421,7 @@ class _StockField extends StatelessWidget {
     final code = symbol;
     final stock = code == null ? null : StockUniverse.bySymbol(code);
     return InkWell(
-      key: const Key('stock-field'),
+      key: stockFieldKey,
       borderRadius: BorderRadius.circular(8),
       onTap: enabled ? onTap : null,
       child: InputDecorator(
@@ -460,7 +476,7 @@ class _QuantityField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TextField(
-      key: const Key('quantity-field'),
+      key: quantityFieldKey,
       controller: controller,
       enabled: enabled,
       keyboardType: TextInputType.number,
@@ -584,7 +600,7 @@ class _SubmitBar extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             FilledButton(
-              key: const Key('submit-order'),
+              key: submitOrderKey,
               style: FilledButton.styleFrom(
                 backgroundColor: color,
                 foregroundColor: onColor,
@@ -639,14 +655,14 @@ class _OrderSummary extends StatelessWidget {
         final rows = <Widget>[
           _SummaryRow(label: 'LTP', value: MoneyFormat.format(quote.ltp)),
           _SummaryRow(
-            key: const Key('order-value'),
+            key: orderValueKey,
             label: 'Order value (qty × LTP)',
             value: orderValue == null ? '—' : MoneyFormat.format(orderValue),
             emphasize: true,
           ),
           if (side == OrderSide.buy) ...[
             _SummaryRow(
-              key: const Key('available-balance'),
+              key: availableBalanceKey,
               label: 'Available balance',
               value: MoneyFormat.format(portfolio.cash),
             ),
@@ -662,7 +678,7 @@ class _OrderSummary extends StatelessWidget {
               ),
           ] else ...[
             _SummaryRow(
-              key: const Key('held-quantity'),
+              key: heldQuantityKey,
               label: 'Shares held',
               value: holding == null
                   ? '0'
@@ -690,7 +706,7 @@ class _OrderSummary extends StatelessWidget {
             ),
             if (rejection != null) ...[
               const SizedBox(height: 12),
-              InlineMessage.error(rejection.message, key: const Key('order-error')),
+              InlineMessage.error(rejection.message, key: orderErrorKey),
             ],
           ],
         );

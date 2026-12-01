@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:trading_app/core/shared/entities/money.dart';
-import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/core/shared/entities/percent.dart';
+import 'package:trading_app/core/utils/money_format.dart';
 
 void main() {
   group('Money', () {

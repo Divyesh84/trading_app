@@ -3,10 +3,8 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/app/app_services.dart';
-import 'package:trading_app/app/trading_app.dart';
+import 'package:trading_app/core/app/trading_app.dart';
 import 'package:trading_app/core/injector/injector.dart';
-import 'package:trading_app/core/injector/injector_instance.dart';
 import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/features/market/data/datasource/mock_market_feed_datasource.dart';
 import 'package:trading_app/features/market/domain/entities/stock.dart';
@@ -42,17 +40,17 @@ void main() {
   });
 
   testWidgets('the performance overlay can be switched on and off', (tester) async {
-    final app = await pumpTradingApp(tester);
+    await pumpTradingApp(tester);
     await openFeedSettings(tester);
 
     await tester.tap(find.text('Performance overlay'));
-    await tester.pump();
-    expect(app.services.settings.showPerformanceOverlay.value, isTrue);
+    await tester.pumpAndSettle();
+    expect(appSettings(tester).showPerformanceOverlay, isTrue);
     expect(find.byType(PerformanceOverlay), findsOneWidget);
 
     await tester.tap(find.text('Performance overlay'));
-    await tester.pump();
-    expect(app.services.settings.showPerformanceOverlay.value, isFalse);
+    await tester.pumpAndSettle();
+    expect(appSettings(tester).showPerformanceOverlay, isFalse);
     expect(find.byType(PerformanceOverlay), findsNothing);
   });
 
@@ -106,8 +104,7 @@ void main() {
     );
     await resetDependencies();
     configureDependencies(storage: InMemoryKeyValueStore(), feed: feed);
-    final services = getIt<AppServices>();
-    await tester.pumpWidget(TradingApp(services: services));
+    await tester.pumpWidget(const TradingApp());
     await tester.pump();
 
     // A running feed keeps scheduling frames, so pump fixed durations

@@ -1,7 +1,7 @@
-import 'package:trading_app/app/app_services.dart';
 import 'package:trading_app/core/injector/injector_instance.dart';
 import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/core/utils/id_generator.dart';
+import 'package:trading_app/features/holdings/presentation/bloc/holdings_sort_cubit.dart';
 import 'package:trading_app/features/market/data/datasource/market_feed_datasource.dart';
 import 'package:trading_app/features/market/data/datasource/mock_market_feed_datasource.dart';
 import 'package:trading_app/features/market/data/repositories/market_repository_impl.dart';
@@ -17,7 +17,7 @@ import 'package:trading_app/features/market/domain/usecases/watch_feed_status.da
 import 'package:trading_app/features/market/domain/usecases/watch_quotes.dart';
 import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
 import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
-import 'package:trading_app/features/holdings/presentation/bloc/holdings_sort_cubit.dart';
+import 'package:trading_app/features/settings/presentation/bloc/app_settings_cubit.dart';
 import 'package:trading_app/features/settings/presentation/bloc/reset_portfolio_cubit.dart';
 import 'package:trading_app/features/trading/data/datasource/portfolio_local_datasource.dart';
 import 'package:trading_app/features/trading/data/datasource/portfolio_local_datasource_impl.dart';
@@ -173,11 +173,8 @@ void configureDependencies({
     ..registerFactory(HoldingsSortCubit.new)
 
     // Settings
-    ..registerFactory(() => ResetPortfolioCubit(resetPortfolio: getIt()))
-
-    // What the screens still read through AppScope (the selected tab and
-    // debug settings, until the router and a settings cubit replace it).
-    ..registerSingleton<AppServices>(AppServices());
+    ..registerFactory(AppSettingsCubit.new)
+    ..registerFactory(() => ResetPortfolioCubit(resetPortfolio: getIt()));
 
   marketFeed.start();
 }

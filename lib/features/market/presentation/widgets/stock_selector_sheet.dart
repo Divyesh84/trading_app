@@ -5,6 +5,9 @@ import 'package:trading_app/features/market/presentation/widgets/flashing_price.
 import 'package:trading_app/features/market/presentation/widgets/quote_builder.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_row.dart';
 
+// Keys for finding these widgets in tests.
+const ValueKey<String> selectorSearchKey = ValueKey('selector-search');
+
 /// Searchable list of all tradable stocks with live prices. Returns the
 /// chosen symbol, or null if dismissed.
 Future<String?> showStockSelector(BuildContext context, {String? selected}) =>
@@ -69,7 +72,7 @@ class _StockSelectorSheetState extends State<StockSelectorSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               child: TextField(
-                key: const Key('selector-search'),
+                key: selectorSearchKey,
                 controller: _query,
                 textInputAction: TextInputAction.search,
                 onChanged: (_) => setState(() {}),

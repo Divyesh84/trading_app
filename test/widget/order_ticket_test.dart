@@ -1,31 +1,28 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:trading_app/core/shared/entities/money.dart';
 import 'package:trading_app/features/trading/domain/entities/order.dart';
 import 'package:trading_app/features/trading/domain/entities/portfolio.dart';
-import 'package:trading_app/features/trading/presentation/order_confirmation_screen.dart';
-import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
+import 'package:trading_app/features/trading/presentation/pages/order_confirmation_page.dart';
+import 'package:trading_app/features/trading/presentation/pages/order_ticket_page.dart';
+import 'package:trading_app/features/trading/presentation/widgets/trade_fab.dart';
 
 import '../support/app_harness.dart';
 
 Future<TestApp> openTicket(WidgetTester tester, String symbol) async {
   final app = await pumpTradingApp(tester);
-  final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
-  unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => OrderTicketScreen(symbol: symbol))));
-  await tester.pumpAndSettle();
+  await pushTicket(tester, symbol: symbol);
   return app;
 }
 
-Finder get quantityField => find.byKey(const Key('quantity-field'));
+Finder get quantityField => find.byKey(quantityFieldKey);
 
 bool submitEnabled(WidgetTester tester) =>
-    tester.widget<FilledButton>(find.byKey(const Key('submit-order'))).onPressed != null;
+    tester.widget<FilledButton>(find.byKey(submitOrderKey)).onPressed != null;
 
 String orderValueText(WidgetTester tester) =>
-    tester.widget<Text>(find.descendant(of: find.byKey(const Key('order-value')), matching: find.byType(Text)).last).data!;
+    tester.widget<Text>(find.descendant(of: find.byKey(orderValueKey), matching: find.byType(Text)).last).data!;
 
 void main() {
   testWidgets('blocks fractional, negative, zero and empty quantities', (tester) async {
@@ -56,7 +53,7 @@ void main() {
     await tester.pump();
 
     expect(orderValueText(tester), '₹15,300.50');
-    expect(textIn(tester, find.byKey(const ValueKey('ticket-ltp'))), '₹1,530.05');
+    expect(textIn(tester, find.byKey(ticketLtpKey)), '₹1,530.05');
   });
 
   testWidgets('blocks a buy whose value exceeds the balance', (tester) async {
@@ -70,7 +67,7 @@ void main() {
     app.feed.pushPrice('INFY', '1525.00'); // 656 × 1,525 = 10,00,400
     await tester.pump();
 
-    expect(find.byKey(const Key('order-error')), findsOneWidget);
+    expect(find.byKey(orderErrorKey), findsOneWidget);
     expect(find.textContaining('Insufficient balance'), findsOneWidget);
     expect(submitEnabled(tester), isFalse);
   });
@@ -81,10 +78,10 @@ void main() {
     await tester.enterText(quantityField, '7');
     await tester.pump();
 
-    await tester.tap(find.byKey(const Key('submit-order')));
+    await tester.tap(find.byKey(submitOrderKey));
     await tester.pumpAndSettle();
 
-    expect(find.byType(OrderConfirmationScreen), findsOneWidget);
+    expect(find.byType(OrderConfirmationPage), findsOneWidget);
     expect(find.text('Bought 7 INFY'), findsOneWidget);
 
     final portfolio = app.portfolio.current;
@@ -98,11 +95,7 @@ void main() {
     final app = await pumpTradingApp(tester);
     await app.portfolio.placeMarketOrder(symbol: 'ITC', side: OrderSide.buy, quantity: 5);
 
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
-    unawaited(navigator.push(MaterialPageRoute<void>(
-      builder: (_) => const OrderTicketScreen(symbol: 'ITC', initialSide: OrderSide.sell),
-    )));
-    await tester.pumpAndSettle();
+    await pushTicket(tester, symbol: 'ITC', side: OrderSide.sell);
 
     await tester.enterText(quantityField, '6');
     await tester.pump();
@@ -117,14 +110,14 @@ void main() {
   testWidgets('Trade button opens a blank ticket; choosing a stock enables the order',
       (tester) async {
     await pumpTradingApp(tester);
-    await tester.tap(find.byKey(const Key('trade-fab')));
+    await tester.tap(find.byKey(tradeFabKey));
     await tester.pumpAndSettle();
 
     expect(find.text('New order'), findsOneWidget);
     expect(find.text('Select a stock'), findsOneWidget);
     expect(submitEnabled(tester), isFalse);
 
-    await tester.tap(find.byKey(const Key('stock-field')));
+    await tester.tap(find.byKey(stockFieldKey));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('select-INFY')));
     await tester.pumpAndSettle();
@@ -135,7 +128,7 @@ void main() {
     expect(orderValueText(tester), '₹3,047.70'); // 2 × 1,523.85
     expect(submitEnabled(tester), isTrue);
 
-    await tester.tap(find.byKey(const Key('submit-order')));
+    await tester.tap(find.byKey(submitOrderKey));
     await tester.pumpAndSettle();
     expect(find.text('Bought 2 INFY'), findsOneWidget);
   });
@@ -144,7 +137,7 @@ void main() {
     await openTicket(tester, 'TCS');
     expect(find.text('Buy TCS'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('stock-field')));
+    await tester.tap(find.byKey(stockFieldKey));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('select-ITC')));
     await tester.pumpAndSettle();

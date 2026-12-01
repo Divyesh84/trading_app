@@ -4,7 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trading_app/features/watchlist/domain/entities/watchlist.dart';
 import 'package:trading_app/features/watchlist/domain/entities/watchlist_collection.dart';
 import 'package:trading_app/features/watchlist/presentation/bloc/watchlist_bloc.dart';
-import 'package:trading_app/features/watchlist/presentation/watchlist_dialogs.dart';
+import 'package:trading_app/features/watchlist/presentation/widgets/watchlist_dialogs.dart';
+
+// Keys for finding these widgets in tests.
+const ValueKey<String> newWatchlistKey = ValueKey('new-watchlist');
 
 enum _SheetAction { create }
 
@@ -96,7 +99,7 @@ class ManageWatchlistsSheet extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   child: OutlinedButton.icon(
-                    key: const Key('new-watchlist'),
+                    key: newWatchlistKey,
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                     onPressed: watchlists.canCreate
                         ? () => Navigator.of(context).pop(_SheetAction.create)

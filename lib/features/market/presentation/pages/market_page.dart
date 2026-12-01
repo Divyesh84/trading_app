@@ -1,10 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/core/utils/money_format.dart';
+import 'package:trading_app/core/shared/widgets/sheet_layout.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
-import 'package:trading_app/core/shared/widgets/sheet_layout.dart';
+import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/features/market/domain/entities/market_snapshot.dart';
 import 'package:trading_app/features/market/domain/entities/quote.dart';
 import 'package:trading_app/features/market/domain/entities/stock.dart';
@@ -13,7 +13,7 @@ import 'package:trading_app/features/market/presentation/widgets/feed_status_but
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
 import 'package:trading_app/features/market/presentation/widgets/market_index_strip.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_builder.dart';
-import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
+import 'package:trading_app/features/trading/presentation/pages/order_ticket_page.dart';
 import 'package:trading_app/features/trading/presentation/widgets/trade_fab.dart';
 
 /// Market overview: index cards, today's top movers, then
@@ -23,8 +23,8 @@ import 'package:trading_app/features/trading/presentation/widgets/trade_fab.dart
 /// green/red on every tick), with the change and change % together in a
 /// small coloured pill underneath, so the price never competes with the
 /// numbers that describe it.
-class MarketScreen extends StatelessWidget {
-  const MarketScreen({super.key});
+class MarketPage extends StatelessWidget {
+  const MarketPage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -104,7 +104,7 @@ class MarketRow extends StatelessWidget {
 
     return RepaintBoundary(
       child: InkWell(
-        onTap: () => OrderTicketScreen.open(context, symbol),
+        onTap: () => OrderTicketPage.open(context, symbol),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
           child: Row(
@@ -292,7 +292,7 @@ class _MoversColumn extends StatelessWidget {
         for (final quote in quotes)
           InkWell(
             borderRadius: BorderRadius.circular(6),
-            onTap: () => OrderTicketScreen.open(context, quote.symbol),
+            onTap: () => OrderTicketPage.open(context, quote.symbol),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(

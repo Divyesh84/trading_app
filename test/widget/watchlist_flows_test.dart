@@ -2,16 +2,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/features/watchlist/domain/entities/watchlist_collection.dart';
-import 'package:trading_app/features/watchlist/presentation/manage_watchlists_sheet.dart';
-import 'package:trading_app/features/watchlist/presentation/watchlist_dialogs.dart';
-import 'package:trading_app/features/watchlist/presentation/watchlist_screen.dart';
+import 'package:trading_app/features/watchlist/presentation/pages/watchlist_page.dart';
+import 'package:trading_app/features/watchlist/presentation/widgets/manage_watchlists_sheet.dart';
+import 'package:trading_app/features/watchlist/presentation/widgets/stock_picker_sheet.dart';
+import 'package:trading_app/features/watchlist/presentation/widgets/watchlist_dialogs.dart';
 
 import '../support/app_harness.dart';
 
 Finder pick(String symbol) => find.byKey(ValueKey('pick-$symbol'));
 
 bool saveEnabled(WidgetTester tester) =>
-    tester.widget<FilledButton>(find.byKey(const Key('picker-save'))).onPressed != null;
+    tester.widget<FilledButton>(find.byKey(pickerSaveKey)).onPressed != null;
 
 Future<void> togglePick(WidgetTester tester, String symbol) async {
   await tester.ensureVisible(pick(symbol));
@@ -26,7 +27,7 @@ void main() {
     final controller = app.watchlists;
     final id = controller.selected!.id;
 
-    await tester.tap(find.byKey(const Key('search-add')));
+    await tester.tap(find.byKey(searchAddKey));
     await tester.pumpAndSettle();
     expect(find.text('5/10 selected'), findsOneWidget);
     expect(saveEnabled(tester), isFalse, reason: 'nothing changed yet');
@@ -36,18 +37,18 @@ void main() {
     expect(find.text('5/10 selected'), findsOneWidget, reason: 'one in, one out');
     expect(saveEnabled(tester), isTrue);
 
-    await tester.enterText(find.byKey(const Key('picker-search')), 'zzz');
+    await tester.enterText(find.byKey(pickerSearchKey), 'zzz');
     await tester.pump();
     expect(find.text('No stock matches "zzz"'), findsOneWidget);
 
     // Matches symbol or company name: "State Bank of India" and AXISBANK.
-    await tester.enterText(find.byKey(const Key('picker-search')), 'bank');
+    await tester.enterText(find.byKey(pickerSearchKey), 'bank');
     await tester.pump();
     expect(pick('SBIN'), findsOneWidget);
     expect(pick('AXISBANK'), findsOneWidget);
     expect(pick('TCS'), findsNothing);
 
-    await tester.tap(find.byKey(const Key('picker-save')));
+    await tester.tap(find.byKey(pickerSaveKey));
     await tester.pumpAndSettle();
 
     final saved = controller.watchlists.firstWhere((list) => list.id == id);
@@ -62,13 +63,13 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(
-      find.descendant(of: find.byKey(const Key('empty-watchlist')), matching: find.text('Add stocks')).first,
+      find.descendant(of: find.byKey(emptyWatchlistKey), matching: find.text('Add stocks')).first,
     );
     await tester.pumpAndSettle();
     expect(find.text('0/10 selected'), findsOneWidget);
 
     await togglePick(tester, 'LT');
-    await tester.tap(find.byKey(const Key('picker-save')));
+    await tester.tap(find.byKey(pickerSaveKey));
     await tester.pumpAndSettle();
 
     expect(app.watchlists.selected!.symbols, ['LT']);
@@ -115,10 +116,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No watchlists'), findsOneWidget);
-    expect(find.byKey(const Key('search-add')), findsNothing);
+    expect(find.byKey(searchAddKey), findsNothing);
 
     // The manage sheet says so too.
-    await tester.tap(find.byKey(const Key('manage-watchlists')));
+    await tester.tap(find.byKey(manageWatchlistsKey));
     await tester.pumpAndSettle();
     expect(find.text('No watchlists yet.'), findsOneWidget);
     await tester.tapAt(const Offset(20, 20)); // tap the scrim to close it
@@ -127,12 +128,12 @@ void main() {
 
     await tester.tap(find.text('Create watchlist'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('watchlist-name-field')), 'Tech');
+    await tester.enterText(find.byKey(watchlistNameFieldKey), 'Tech');
     await tester.testTextInput.receiveAction(TextInputAction.done); // submit from the keyboard
     await tester.pumpAndSettle();
 
     expect(controller.selected!.name, 'Tech');
-    expect(find.byKey(const Key('empty-watchlist')), findsOneWidget);
+    expect(find.byKey(emptyWatchlistKey), findsOneWidget);
   });
 
   testWidgets('rename and delete can be cancelled; tapping a list opens it', (tester) async {
@@ -140,12 +141,12 @@ void main() {
     final controller = app.watchlists;
     final banks = controller.watchlists[1];
 
-    await tester.tap(find.byKey(const Key('manage-watchlists')));
+    await tester.tap(find.byKey(manageWatchlistsKey));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(ValueKey('rename-${banks.id}')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('watchlist-name-field')), 'Whatever');
+    await tester.enterText(find.byKey(watchlistNameFieldKey), 'Whatever');
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(controller.watchlists[1].name, 'Banks');
@@ -174,7 +175,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.canCreate, isFalse);
 
-    await createWatchlist(tester.element(find.byType(WatchlistScreen)));
+    await createWatchlist(tester.element(find.byType(WatchlistPage)));
     await tester.pump();
 
     expect(find.text('You can have at most ${WatchlistCollection.maxWatchlists} watchlists'), findsOneWidget);
