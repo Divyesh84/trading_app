@@ -156,15 +156,14 @@ class WatchlistController extends ChangeNotifier {
     _replace(list.copyWith(symbols: list.symbols.where((s) => s != symbol)));
   }
 
-  /// Moves the item at [oldIndex] to [newIndex], where both indices follow
-  /// `ReorderableListView.onReorder` semantics ([newIndex] is the position
-  /// *before* the item is removed from its old slot).
+  /// Moves the item at [oldIndex] so that it ends up at [newIndex]
+  /// (`ReorderableListView.onReorderItem` semantics: the index after the
+  /// move, already adjusted for the item's removal from its old slot).
   void reorder(String id, int oldIndex, int newIndex) {
     final list = _require(id);
     final symbols = [...list.symbols];
     if (oldIndex < 0 || oldIndex >= symbols.length) return;
-    final adjusted = newIndex > oldIndex ? newIndex - 1 : newIndex;
-    final target = math.max(0, math.min(adjusted, symbols.length - 1));
+    final target = math.max(0, math.min(newIndex, symbols.length - 1));
     if (target == oldIndex) return;
     final moved = symbols.removeAt(oldIndex);
     symbols.insert(target, moved);

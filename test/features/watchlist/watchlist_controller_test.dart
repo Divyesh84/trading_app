@@ -59,17 +59,17 @@ void main() {
     expect(controller.selected, isNull);
   });
 
-  test('reorders with ReorderableListView index semantics', () {
+  test('reorders with onReorderItem index semantics', () {
     final controller = launch();
     final id = controller.selected!.id; // RELIANCE, TCS, INFY, HDFCBANK, ITC
 
-    controller.reorder(id, 0, 3); // drag RELIANCE down to just before HDFCBANK
+    controller.reorder(id, 0, 2); // drag RELIANCE down to third place
     expect(controller.selected!.symbols, ['TCS', 'INFY', 'RELIANCE', 'HDFCBANK', 'ITC']);
 
     controller.reorder(id, 4, 0); // drag ITC to the top
     expect(controller.selected!.symbols, ['ITC', 'TCS', 'INFY', 'RELIANCE', 'HDFCBANK']);
 
-    controller.reorder(id, 1, 5); // drag TCS to the very end
+    controller.reorder(id, 1, 4); // drag TCS to the very end
     expect(controller.selected!.symbols, ['ITC', 'INFY', 'RELIANCE', 'HDFCBANK', 'TCS']);
   });
 

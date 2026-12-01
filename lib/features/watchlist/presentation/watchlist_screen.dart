@@ -197,11 +197,13 @@ class _WatchlistBody extends StatelessWidget {
             buildDefaultDragHandles: false,
             padding: const EdgeInsets.only(bottom: 96), // clear of the FAB
             itemCount: watchlist.symbols.length,
-            onReorder: (oldIndex, newIndex) => controller.reorder(watchlist.id, oldIndex, newIndex),
+            onReorderItem: (oldIndex, newIndex) =>
+                controller.reorder(watchlist.id, oldIndex, newIndex),
             itemBuilder: (context, index) {
               final symbol = watchlist.symbols[index];
-              // Keyed by symbol: on reorder the row (and its live price
-              // subscription) moves with the stock instead of being rebound.
+              // Keyed by symbol, so after a reorder every row is matched to
+              // its stock by key: a price subscription can never be left
+              // bound to the row of a different stock.
               return Dismissible(
                 key: ValueKey('${watchlist.id}/$symbol'),
                 direction: DismissDirection.endToStart,

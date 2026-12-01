@@ -10,7 +10,7 @@ class SerialQueue {
     final result = _tail.then((_) => action());
     // Keep the chain alive even if this action fails; the caller still gets
     // the error through [result].
-    _tail = result.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    _tail = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
     return result;
   }
 }

@@ -54,7 +54,7 @@ class OrdersScreen extends StatelessWidget {
                     : ListView.separated(
                         key: const PageStorageKey('orders-list'),
                         itemCount: orders.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1, indent: 16),
+                        separatorBuilder: (_, _) => const Divider(height: 1, indent: 16),
                         itemBuilder: (context, index) => _OrderTile(order: orders[index]),
                       ),
               ),

@@ -39,7 +39,7 @@ class MarketScreen extends StatelessWidget {
             child: ListView.separated(
               key: const PageStorageKey('market-list'),
               itemCount: StockUniverse.all.length,
-              separatorBuilder: (_, __) => const Divider(height: 1, indent: 16),
+              separatorBuilder: (_, _) => const Divider(height: 1, indent: 16),
               itemBuilder: (context, index) {
                 final symbol = StockUniverse.all[index].symbol;
                 return MarketRow(key: ValueKey(symbol), symbol: symbol);
@@ -175,7 +175,7 @@ class MarketBreadthBar extends StatelessWidget {
     final colors = MarketColors.of(context);
     return ValueListenableBuilder<int>(
       valueListenable: quotes.revision,
-      builder: (context, _, __) {
+      builder: (context, _, _) {
         var advancing = 0;
         var declining = 0;
         for (final symbol in quotes.symbols) {

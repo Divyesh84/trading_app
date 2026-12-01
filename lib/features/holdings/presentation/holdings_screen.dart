@@ -112,7 +112,7 @@ class HoldingsSummaryCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: ValueListenableBuilder<int>(
           valueListenable: quotes.revision,
-          builder: (context, _, __) {
+          builder: (context, _, _) {
             final summary = PortfolioSummary.of(holdings, (s) => quotes.displayed(s).ltp);
             final pnlColor = colors.forAmount(summary.pnl);
             return Column(
