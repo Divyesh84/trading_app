@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/features/trading/presentation/pages/order_ticket_page.dart';
@@ -7,7 +7,7 @@ import 'package:trading_app/features/watchlist/presentation/pages/watchlist_page
 import 'package:trading_app/features/watchlist/presentation/widgets/manage_watchlists_sheet.dart';
 import 'package:trading_app/features/watchlist/presentation/widgets/watchlist_dialogs.dart';
 
-import '../support/app_harness.dart';
+import '../../../../support/app_harness.dart';
 
 void main() {
   testWidgets('shows the starter watchlist with live prices updating in place', (tester) async {
@@ -23,7 +23,7 @@ void main() {
     expect(textIn(tester, find.byKey(const ValueKey('change-RELIANCE'))), '+14.60 (+0.98%)');
   });
 
-  testWidgets('after a reorder every row still shows its own stock\'s price', (tester) async {
+  testWidgets("after a reorder every row still shows its own stock's price", (tester) async {
     final app = await pumpTradingApp(tester);
     final watchlist = app.watchlists.selected!;
 
@@ -31,9 +31,10 @@ void main() {
     app.watchlists.reorder(watchlist.id, 0, 2);
     await tester.pumpAndSettle();
 
-    app.feed.pushPrice('RELIANCE', '1510.00');
-    app.feed.pushPrice('TCS', '3200.00');
-    app.feed.pushPrice('INFY', '1530.00');
+    app.feed
+      ..pushPrice('RELIANCE', '1510.00')
+      ..pushPrice('TCS', '3200.00')
+      ..pushPrice('INFY', '1530.00');
     await tester.pump();
 
     expect(ltpText(tester, 'RELIANCE'), '1,510.00');

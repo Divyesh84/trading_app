@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/core/shared/entities/money.dart';
 import 'package:trading_app/features/trading/domain/entities/order.dart';
@@ -8,7 +8,7 @@ import 'package:trading_app/features/trading/presentation/pages/order_confirmati
 import 'package:trading_app/features/trading/presentation/pages/order_ticket_page.dart';
 import 'package:trading_app/features/trading/presentation/widgets/trade_fab.dart';
 
-import '../support/app_harness.dart';
+import '../../../../support/app_harness.dart';
 
 Future<TestApp> openTicket(WidgetTester tester, String symbol) async {
   final app = await pumpTradingApp(tester);

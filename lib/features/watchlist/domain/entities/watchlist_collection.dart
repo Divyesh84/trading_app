@@ -50,7 +50,9 @@ class WatchlistCollection extends Equatable {
 
   Watchlist? byId(String? id) {
     for (final list in watchlists) {
-      if (list.id == id) return list;
+      if (list.id == id) {
+        return list;
+      }
     }
     return null;
   }
@@ -59,8 +61,12 @@ class WatchlistCollection extends Equatable {
   /// list's own id as [excludingId] so keeping its name isn't a duplicate.
   WatchlistNameFailure? validateName(String name, {String? excludingId}) {
     final trimmed = name.trim();
-    if (trimmed.isEmpty) return const EmptyWatchlistName();
-    if (trimmed.length > maxNameLength) return const WatchlistNameTooLong(maxNameLength);
+    if (trimmed.isEmpty) {
+      return const EmptyWatchlistName();
+    }
+    if (trimmed.length > maxNameLength) {
+      return const WatchlistNameTooLong(maxNameLength);
+    }
     final taken = watchlists.any(
       (list) => list.id != excludingId && list.name.toLowerCase() == trimmed.toLowerCase(),
     );
@@ -73,14 +79,16 @@ class WatchlistCollection extends Equatable {
 
   /// Replaces the list with [list]'s id.
   WatchlistCollection withReplaced(Watchlist list) => WatchlistCollection(
-        watchlists: [for (final current in watchlists) current.id == list.id ? list : current],
+        watchlists: [for (final current in watchlists) if (current.id == list.id) list else current],
         selectedId: selectedId,
       );
 
   /// Removes the list with [id]. If it was open, its neighbour opens.
   WatchlistCollection without(String id) {
     final index = watchlists.indexWhere((list) => list.id == id);
-    if (index < 0) return this;
+    if (index < 0) {
+      return this;
+    }
     final remaining = [...watchlists]..removeAt(index);
     final String? nextSelection;
     if (selectedId != id) {
@@ -105,7 +113,9 @@ class WatchlistCollection extends Equatable {
   }
 
   static String? _validSelection(List<Watchlist> watchlists, String? id) {
-    if (watchlists.any((list) => list.id == id)) return id;
+    if (watchlists.any((list) => list.id == id)) {
+      return id;
+    }
     return watchlists.isEmpty ? null : watchlists.first.id;
   }
 

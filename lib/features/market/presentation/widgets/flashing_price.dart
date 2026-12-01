@@ -17,12 +17,12 @@ import 'package:trading_app/features/market/domain/entities/quote.dart';
 /// repaint, not a relayout of the row.
 class FlashingPrice extends StatefulWidget {
   const FlashingPrice({
-    super.key,
     required this.quote,
     this.style,
     this.showCurrencySymbol = false,
     this.colorByChange = false,
     this.flash = true,
+    super.key,
   });
 
   final Quote quote;
@@ -85,10 +85,14 @@ class FlashingPriceState extends State<FlashingPrice> with SingleTickerProviderS
       return;
     }
     final next = widget.quote.ltp;
-    if (next == _price) return;
+    if (next == _price) {
+      return;
+    }
     _flash = next > _price ? _Flash.up : _Flash.down;
     _price = next;
-    if (widget.flash) _fade.forward(from: 0);
+    if (widget.flash) {
+      _fade.forward(from: 0);
+    }
   }
 
   @override
@@ -118,7 +122,9 @@ class FlashingPriceState extends State<FlashingPrice> with SingleTickerProviderS
         softWrap: false,
       ),
     );
-    if (!widget.flash) return text;
+    if (!widget.flash) {
+      return text;
+    }
     return AnimatedBuilder(
       animation: _fade,
       child: text,

@@ -37,10 +37,12 @@ void main() {
   });
 
   test('reads a save made by an earlier version of the app', () {
-    const saved = '{"version":1,"cashPaise":99685440,'
-        '"holdings":[{"symbol":"TCS","quantity":1,"investedPaise":314560}],'
-        '"orders":[{"id":"ORD-1","symbol":"TCS","side":"buy","quantity":1,"pricePaise":314560,'
-        '"placedAt":"2026-11-30T04:30:00.000Z","realizedPnlPaise":null}]}';
+    const saved = '''
+      {"version": 1, "cashPaise": 99685440,
+       "holdings": [{"symbol": "TCS", "quantity": 1, "investedPaise": 314560}],
+       "orders": [{"id": "ORD-1", "symbol": "TCS", "side": "buy", "quantity": 1, "pricePaise": 314560,
+                   "placedAt": "2026-11-30T04:30:00.000Z", "realizedPnlPaise": null}]}
+    ''';
 
     final portfolio = PortfolioModel.fromJson(jsonDecode(saved)).toEntity();
 

@@ -18,7 +18,9 @@ class AddStockToWatchlist implements SyncUseCase<Unit, AddStockToWatchlistParam>
   Either<Failure, Unit> call(AddStockToWatchlistParam params) {
     final current = watchlistRepository.watchlists;
     final list = current.byId(params.watchlistId);
-    if (list == null) return Left(WatchlistNotFound(params.watchlistId));
+    if (list == null) {
+      return Left(WatchlistNotFound(params.watchlistId));
+    }
     watchlistRepository.save(current.withReplaced(list.withStock(params.symbol, index: params.index)));
     return const Right(unit);
   }

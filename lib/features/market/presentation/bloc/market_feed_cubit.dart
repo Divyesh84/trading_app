@@ -57,14 +57,18 @@ class MarketFeedCubit extends SafeCubit<FeedStatus> {
   /// Stops a running feed while the app is in the background (no point
   /// simulating prices nobody can see).
   void pauseForBackground() {
-    if (!state.isRunning) return;
+    if (!state.isRunning) {
+      return;
+    }
     _stopMarketFeed(const NoParams());
     _pausedForBackground = true;
   }
 
   /// Restarts the feed if [pauseForBackground] stopped it.
   void resumeFromBackground() {
-    if (!_pausedForBackground) return;
+    if (!_pausedForBackground) {
+      return;
+    }
     start();
   }
 

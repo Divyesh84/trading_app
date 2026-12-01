@@ -12,7 +12,7 @@ import 'package:trading_app/features/watchlist/presentation/bloc/watchlist_bloc.
 /// sheet and dialog can reach them. Each is built by the injector and
 /// closed when this widget is removed.
 class AppBlocProvider extends StatelessWidget {
-  const AppBlocProvider({super.key, required this.child});
+  const AppBlocProvider({required this.child, super.key});
 
   final Widget child;
 

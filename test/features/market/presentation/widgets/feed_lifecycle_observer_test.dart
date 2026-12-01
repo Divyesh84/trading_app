@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../support/app_harness.dart';
+import '../../../../support/app_harness.dart';
 
 /// Delivers a lifecycle change the way the engine does, so the binding
 /// walks through the intermediate states (resumed → inactive → hidden →

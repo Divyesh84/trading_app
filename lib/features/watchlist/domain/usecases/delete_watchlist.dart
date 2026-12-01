@@ -15,7 +15,9 @@ class DeleteWatchlist implements SyncUseCase<Unit, DeleteWatchlistParam> {
   @override
   Either<Failure, Unit> call(DeleteWatchlistParam params) {
     final current = watchlistRepository.watchlists;
-    if (current.byId(params.watchlistId) == null) return Left(WatchlistNotFound(params.watchlistId));
+    if (current.byId(params.watchlistId) == null) {
+      return Left(WatchlistNotFound(params.watchlistId));
+    }
     watchlistRepository.save(current.without(params.watchlistId));
     return const Right(unit);
   }

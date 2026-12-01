@@ -16,7 +16,9 @@ class ReorderWatchlists implements SyncUseCase<Unit, ReorderWatchlistsParam> {
   Either<Failure, Unit> call(ReorderWatchlistsParam params) {
     final current = watchlistRepository.watchlists;
     final moved = current.withListMoved(params.oldIndex, params.newIndex);
-    if (!identical(moved, current)) watchlistRepository.save(moved);
+    if (!identical(moved, current)) {
+      watchlistRepository.save(moved);
+    }
     return const Right(unit);
   }
 }

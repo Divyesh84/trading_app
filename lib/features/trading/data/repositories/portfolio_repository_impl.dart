@@ -38,12 +38,14 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     } on StorageException catch (error) {
       debugPrint('Portfolio not saved: $error');
       return const Left(StorageFailure());
-    } catch (error) {
+    } on Object catch (error) {
       debugPrint('Unexpected error saving the portfolio: $error');
       return const Left(GenericFailure());
     }
     _portfolio = portfolio;
-    if (!_changes.isClosed) _changes.add(portfolio);
+    if (!_changes.isClosed) {
+      _changes.add(portfolio);
+    }
     return const Right(unit);
   }
 

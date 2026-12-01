@@ -101,7 +101,9 @@ class MarketRepositoryImpl implements MarketRepository {
 
   @override
   Either<Failure, Unit> setTickRate(double ticksPerSecondPerStock) {
-    if (_dataSource.ticksPerSecondPerStock == null) return const Left(FixedTickRateFailure());
+    if (_dataSource.ticksPerSecondPerStock == null) {
+      return const Left(FixedTickRateFailure());
+    }
     _dataSource.changeTickRate(ticksPerSecondPerStock);
     _publishStatus();
     return const Right(unit);
@@ -117,7 +119,9 @@ class MarketRepositoryImpl implements MarketRepository {
 
   void _onTick(PriceTick tick) {
     final previous = _latest[tick.symbol];
-    if (_disposed || previous == null) return; // unknown instrument: ignore
+    if (_disposed || previous == null) {
+      return; // unknown instrument: ignore
+    }
     _ticksReceived++;
     _latest[tick.symbol] = previous.applyTick(tick);
     _dirty.add(tick.symbol);
@@ -129,7 +133,9 @@ class MarketRepositoryImpl implements MarketRepository {
 
   void _flush() {
     _flushScheduled = false;
-    if (_disposed || _dirty.isEmpty) return;
+    if (_disposed || _dirty.isEmpty) {
+      return;
+    }
     final quotes = Map.of(_snapshot.quotes);
     for (final symbol in _dirty) {
       quotes[symbol] = _latest[symbol]!;
@@ -144,7 +150,9 @@ class MarketRepositoryImpl implements MarketRepository {
   }
 
   void _publishStatus() {
-    if (!_disposed) _statuses.add(feedStatus);
+    if (!_disposed) {
+      _statuses.add(feedStatus);
+    }
   }
 
   void _onFeedError(Object error, StackTrace stackTrace) {

@@ -49,7 +49,9 @@ class PlaceMarketOrder implements UseCase<Order, PlaceMarketOrderParam> {
       );
 
   Future<Either<Failure, Order>> _fill(PlaceMarketOrderParam params, Money price) async {
-    if (!marketRepository.feedStatus.isRunning) return const Left(FeedUnavailable());
+    if (!marketRepository.feedStatus.isRunning) {
+      return const Left(FeedUnavailable());
+    }
 
     final result = PortfolioEngine.execute(
       portfolioRepository.portfolio,

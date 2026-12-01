@@ -21,7 +21,9 @@ class _ExplodingStore extends InMemoryKeyValueStore {
 
   @override
   Future<void> write(String key, String value) async {
-    if (explode && key == PortfolioLocalDataSourceImpl.storageKey) throw StateError('disk on fire');
+    if (explode && key == PortfolioLocalDataSourceImpl.storageKey) {
+      throw StateError('disk on fire');
+    }
     await super.write(key, value);
   }
 }

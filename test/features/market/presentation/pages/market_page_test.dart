@@ -1,11 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/core/shared/entities/money.dart';
 import 'package:trading_app/features/market/domain/entities/stock.dart';
 import 'package:trading_app/features/market/presentation/pages/market_page.dart';
 
-import '../support/app_harness.dart';
+import '../../../../support/app_harness.dart';
 
 void main() {
   testWidgets('lists all ten instruments with LTP and change', (tester) async {

@@ -88,9 +88,9 @@ class HoldingsPage extends StatelessWidget {
 /// the sum of the rows on screen.
 class HoldingsSummaryCard extends StatelessWidget {
   const HoldingsSummaryCard({
-    super.key,
     required this.holdings,
     required this.cash,
+    super.key,
   });
 
   final List<Holding> holdings;
@@ -140,7 +140,6 @@ class HoldingsSummaryCard extends StatelessWidget {
                     child: Divider(height: 1),
                   ),
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
                         child: Text(
@@ -187,7 +186,7 @@ class HoldingsSummaryCard extends StatelessWidget {
 
 /// A percentage on a tinted pill.
 class PercentPill extends StatelessWidget {
-  const PercentPill({super.key, required this.percent, required this.color});
+  const PercentPill({required this.percent, required this.color, super.key});
 
   final Percent percent;
   final Color color;
@@ -316,9 +315,9 @@ class _SortBar extends StatelessWidget {
 /// a re-sort moves existing rows rather than rebuilding them.
 class HoldingsList extends StatefulWidget {
   const HoldingsList({
-    super.key,
     required this.holdings,
     required this.sort,
+    super.key,
   });
 
   final List<Holding> holdings;
@@ -351,7 +350,9 @@ class _HoldingsListState extends State<HoldingsList> {
       [for (final h in next) h.symbol],
       [for (final h in _ordered) h.symbol],
     );
-    if (!unchanged) setState(() => _ordered = next);
+    if (!unchanged) {
+      setState(() => _ordered = next);
+    }
   }
 
   @override
@@ -370,7 +371,9 @@ class _HoldingsListState extends State<HoldingsList> {
       // Lets the sliver find a row's new index after a re-sort so its
       // element and state are kept instead of rebuilt.
       findChildIndexCallback: (key) {
-        if (key is! ValueKey<String>) return null;
+        if (key is! ValueKey<String>) {
+          return null;
+        }
         final index = _ordered.indexWhere((h) => 'holding-${h.symbol}' == key.value);
         return index < 0 ? null : index;
       },
@@ -399,9 +402,9 @@ class _HoldingsListState extends State<HoldingsList> {
 /// Rebuilds only when its own instrument ticks.
 class HoldingRow extends StatelessWidget {
   const HoldingRow({
-    super.key,
     required this.holding,
     this.onTap,
+    super.key,
   });
 
   final Holding holding;

@@ -183,6 +183,7 @@ void main() {
         when(() => watchFeedStatus(const NoParams())).thenAnswer((_) => feedChanges.stream);
       },
       build: build,
+      tearDown: () => feedChanges.close(),
       act: (bloc) async {
         bloc.add(const WatchOrderTicketEvent());
         await Future<void>.delayed(Duration.zero);

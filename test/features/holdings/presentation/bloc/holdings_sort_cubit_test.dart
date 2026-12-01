@@ -29,7 +29,7 @@ void main() {
       ..reverse(),
     expect: () => const [
       HoldingsSort(HoldingsSortField.pnl, descending: false),
-      HoldingsSort(HoldingsSortField.pnl, descending: true),
+      HoldingsSort.initial,
     ],
   );
 }

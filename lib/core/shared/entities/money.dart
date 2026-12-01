@@ -25,7 +25,7 @@ class Money extends Equatable implements Comparable<Money> {
   ///
   /// Throws a [FormatException] for anything that isn't an exact amount with
   /// at most two decimal places; it never rounds silently.
-  static Money parse(String input) {
+  factory Money.parse(String input) {
     final match = _pattern.firstMatch(input.trim().replaceAll(',', ''));
     if (match == null) {
       throw FormatException('Not a valid rupee amount', input);

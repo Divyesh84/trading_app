@@ -20,11 +20,11 @@ enum QuoteChangeFormat {
 /// `QuoteBuilder` so it rebuilds only when its stock ticks.
 class QuoteChange extends StatelessWidget {
   const QuoteChange({
-    super.key,
     required this.quote,
     this.format = QuoteChangeFormat.both,
     this.style,
     this.colored = true,
+    super.key,
   });
 
   final Quote quote;

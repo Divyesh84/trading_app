@@ -56,7 +56,9 @@ abstract final class MoneyFormat {
   static String groupIndian(int value) {
     assert(value >= 0, 'groupIndian expects a non-negative value');
     final digits = value.toString();
-    if (digits.length <= 3) return digits;
+    if (digits.length <= 3) {
+      return digits;
+    }
     final lastThree = digits.substring(digits.length - 3);
     var rest = digits.substring(0, digits.length - 3);
     final groups = <String>[];
@@ -64,7 +66,9 @@ abstract final class MoneyFormat {
       groups.insert(0, rest.substring(rest.length - 2));
       rest = rest.substring(0, rest.length - 2);
     }
-    if (rest.isNotEmpty) groups.insert(0, rest);
+    if (rest.isNotEmpty) {
+      groups.insert(0, rest);
+    }
     return '${groups.join(',')},$lastThree';
   }
 }

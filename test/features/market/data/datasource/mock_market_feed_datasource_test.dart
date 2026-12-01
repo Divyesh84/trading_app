@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:fake_async/fake_async.dart';
@@ -87,8 +88,8 @@ void main() {
       expect(feed.isRunning, isFalse);
       expect(async.pendingTimers, isEmpty, reason: 'stop() cancels the feed timer');
 
-      subscription.cancel();
-      feed.dispose();
+      unawaited(subscription.cancel());
+      unawaited(feed.dispose());
       async.flushMicrotasks();
     });
   });
@@ -107,5 +108,9 @@ void main() {
     expect(feed.isRunning, isFalse);
     await subscription.cancel();
     await feed.dispose();
+  });
+
+  test('default tick rate is 2 per stock without a --dart-define', () {
+    expect(FeedDefaults.ticksPerSecondPerStock, 2);
   });
 }

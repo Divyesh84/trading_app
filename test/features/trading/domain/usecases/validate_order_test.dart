@@ -1,7 +1,8 @@
-import 'package:dartz/dartz.dart' show Left, Right, unit;
+import 'package:dartz/dartz.dart' show Left, Right, Unit, unit;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:trading_app/core/error/failure.dart';
 import 'package:trading_app/features/market/domain/entities/feed_status.dart';
 import 'package:trading_app/features/trading/domain/entities/order.dart';
 import 'package:trading_app/features/trading/domain/failures/order_failure.dart';
@@ -27,17 +28,17 @@ void main() {
       ValidateOrderParam(symbol: 'TCS', side: OrderSide.sell, quantity: quantity, price: rs('3150.00'));
 
   test('accepts an order that would fill', () {
-    expect(useCase(sell(6)), const Right(unit));
+    expect(useCase(sell(6)), const Right<Failure, Unit>(unit));
   });
 
   test('rejects an order that breaks a rule', () {
-    expect(useCase(sell(7)), const Left(InsufficientHoldings(symbol: 'TCS', requested: 7, held: 6)));
+    expect(useCase(sell(7)), const Left<Failure, Unit>(InsufficientHoldings(symbol: 'TCS', requested: 7, held: 6)));
   });
 
   test('rejects every order while the feed is paused', () {
     when(() => marketRepository.feedStatus).thenReturn(const FeedStatus(isRunning: false, stockCount: 15));
 
-    expect(useCase(sell(1)), const Left(FeedUnavailable()));
+    expect(useCase(sell(1)), const Left<Failure, Unit>(FeedUnavailable()));
   });
 
   test('params are equal by value', () {

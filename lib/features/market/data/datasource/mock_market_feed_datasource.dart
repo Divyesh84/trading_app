@@ -11,6 +11,8 @@ import 'package:trading_app/features/market/domain/entities/stock.dart';
 /// Default tick rate, overridable at build time:
 /// `flutter run --dart-define=TICKS_PER_SECOND=5`.
 abstract final class FeedDefaults {
+  // The documented `--dart-define` hook for running at a different rate.
+  // ignore: do_not_use_environment
   static const String _fromEnvironment = String.fromEnvironment('TICKS_PER_SECOND');
 
   static double get ticksPerSecondPerStock {
@@ -129,12 +131,16 @@ class MockMarketFeedDataSource implements MarketFeedDataSource {
   @override
   void changeTickRate(double ticksPerSecondPerStock) {
     _ticksPerSecondPerStock = _clampRate(ticksPerSecondPerStock);
-    if (_running) _restartTimer();
+    if (_running) {
+      _restartTimer();
+    }
   }
 
   @override
   void start() {
-    if (_disposed || _running) return;
+    if (_disposed || _running) {
+      return;
+    }
     _setRunning(true);
     _restartTimer();
   }
@@ -143,7 +149,9 @@ class MockMarketFeedDataSource implements MarketFeedDataSource {
   void stop() {
     _timer?.cancel();
     _timer = null;
-    if (!_disposed) _setRunning(false);
+    if (!_disposed) {
+      _setRunning(false);
+    }
   }
 
   @override
@@ -155,7 +163,9 @@ class MockMarketFeedDataSource implements MarketFeedDataSource {
   }
 
   void _setRunning(bool running) {
-    if (_running == running) return;
+    if (_running == running) {
+      return;
+    }
     _running = running;
     _runningChanges.add(running);
   }
@@ -164,7 +174,9 @@ class MockMarketFeedDataSource implements MarketFeedDataSource {
   /// directly to drive the feed deterministically.
   @visibleForTesting
   void emitTicks(int count) {
-    if (_disposed) return;
+    if (_disposed) {
+      return;
+    }
     final now = _clock();
     for (var i = 0; i < count; i++) {
       final stock = _stocks[_random.nextInt(_stocks.length)];
@@ -195,7 +207,9 @@ class MockMarketFeedDataSource implements MarketFeedDataSource {
     _owedTicks += _ticksPerPeriod * elapsedPeriods;
     final due = _owedTicks.floor();
     _owedTicks -= due;
-    if (due > 0) emitTicks(due);
+    if (due > 0) {
+      emitTicks(due);
+    }
   }
 
   Money _nextPrice(Stock stock) {
@@ -233,7 +247,9 @@ class MockMarketFeedDataSource implements MarketFeedDataSource {
   }
 
   static double _clampRate(double value) {
-    if (value.isNaN) return minTicksPerSecondPerStock;
+    if (value.isNaN) {
+      return minTicksPerSecondPerStock;
+    }
     return math.max(
       minTicksPerSecondPerStock,
       math.min(maxTicksPerSecondPerStock, value),

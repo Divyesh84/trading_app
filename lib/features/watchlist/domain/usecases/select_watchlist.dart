@@ -15,7 +15,9 @@ class SelectWatchlist implements SyncUseCase<Unit, SelectWatchlistParam> {
   @override
   Either<Failure, Unit> call(SelectWatchlistParam params) {
     final current = watchlistRepository.watchlists;
-    if (current.byId(params.watchlistId) == null) return Left(WatchlistNotFound(params.watchlistId));
+    if (current.byId(params.watchlistId) == null) {
+      return Left(WatchlistNotFound(params.watchlistId));
+    }
     if (current.selectedId != params.watchlistId) {
       watchlistRepository.save(current.withSelected(params.watchlistId));
     }

@@ -1,3 +1,7 @@
+// The contracts below are one-method interfaces on purpose: each use case is
+// its own class, called like a function (see [UseCase]).
+// ignore_for_file: one_member_abstracts
+
 import 'package:dartz/dartz.dart' show Either;
 import 'package:equatable/equatable.dart';
 

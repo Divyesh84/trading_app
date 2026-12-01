@@ -16,7 +16,7 @@ import 'package:trading_app/features/watchlist/presentation/pages/watchlist_page
 /// prices, and the `PageStorageKey`s on the lists restore the scroll
 /// position.
 class HomePage extends StatelessWidget {
-  const HomePage({super.key, required this.tab});
+  const HomePage({required this.tab, super.key});
 
   final HomeTab tab;
 

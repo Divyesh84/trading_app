@@ -102,8 +102,9 @@ Future<TestApp> pumpTradingApp(
   InMemoryKeyValueStore? storage,
   Size viewSize = const Size(430, 932),
 }) async {
-  tester.view.physicalSize = viewSize;
-  tester.view.devicePixelRatio = 1;
+  tester.view
+    ..physicalSize = viewSize
+    ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final store = storage ?? InMemoryKeyValueStore();
   final feed = ManualMarketFeed();

@@ -16,7 +16,9 @@ abstract final class OrderValidator {
     required int quantity,
     required Money price,
   }) {
-    if (quantity <= 0) return const InvalidQuantity('Quantity must be at least 1');
+    if (quantity <= 0) {
+      return const InvalidQuantity('Quantity must be at least 1');
+    }
     if (quantity > OrderLimits.maxQuantity) {
       return InvalidQuantity(
         'Maximum ${MoneyFormat.quantity(OrderLimits.maxQuantity)} shares per order',

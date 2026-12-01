@@ -87,7 +87,9 @@ class WatchlistPage extends StatelessWidget {
 Future<void> _editStocks(BuildContext context, Watchlist watchlist) async {
   final watchlists = context.read<WatchlistBloc>();
   final selection = await showStockPicker(context, watchlist);
-  if (selection != null) watchlists.add(UpdateWatchlistStocksEvent(watchlist.id, selection));
+  if (selection != null) {
+    watchlists.add(UpdateWatchlistStocksEvent(watchlist.id, selection));
+  }
 }
 
 /// Underlined tabs, one per watchlist, plus the "manage watchlists" button
@@ -152,11 +154,11 @@ class _WatchlistTabs extends StatelessWidget {
 
 class _Tab extends StatelessWidget {
   const _Tab({
-    super.key,
     required this.name,
     required this.count,
     required this.selected,
     required this.onTap,
+    super.key,
   });
 
   final String name;
@@ -263,7 +265,6 @@ class _WatchlistBody extends StatelessWidget {
         SnackBar(
           content: Text('$symbol removed from ${watchlist.name}'),
           persist: false,
-          duration: const Duration(seconds: 4),
           action: SnackBarAction(
             label: 'Undo',
             onPressed: () => watchlists.add(AddStockToWatchlistEvent(watchlist.id, symbol, index: index)),

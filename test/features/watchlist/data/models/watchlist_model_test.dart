@@ -44,15 +44,15 @@ void main() {
 
   test('anything that is not a saved collection is a FormatException', () {
     expect(() => WatchlistCollectionModel.fromJson('nope'), throwsFormatException);
-    expect(() => WatchlistCollectionModel.fromJson({'lists': []}), throwsFormatException);
+    expect(() => WatchlistCollectionModel.fromJson({'lists': <Object?>[]}), throwsFormatException);
     expect(
       () => WatchlistCollectionModel.fromJson({
         'watchlists': [
-          {'id': 'WL-1', 'name': 7, 'symbols': []},
+          {'id': 'WL-1', 'name': 7, 'symbols': <Object?>[]},
         ],
       }),
       throwsFormatException,
     );
-    expect(WatchlistCollectionModel.fromJson({'watchlists': []}).toEntity(), WatchlistCollection.empty);
+    expect(WatchlistCollectionModel.fromJson({'watchlists': <Object?>[]}).toEntity(), WatchlistCollection.empty);
   });
 }

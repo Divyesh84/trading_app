@@ -11,7 +11,7 @@ import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
 /// Every price cell in the app is built through this, which is what keeps
 /// 50+ ticks per second cheap.
 class QuoteBuilder extends StatelessWidget {
-  const QuoteBuilder({super.key, required this.symbol, required this.builder});
+  const QuoteBuilder({required this.symbol, required this.builder, super.key});
 
   final String symbol;
   final Widget Function(BuildContext context, Quote quote) builder;

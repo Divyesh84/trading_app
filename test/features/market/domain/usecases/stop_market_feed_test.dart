@@ -1,7 +1,8 @@
-import 'package:dartz/dartz.dart' show Right, unit;
+import 'package:dartz/dartz.dart' show Right, Unit, unit;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:trading_app/core/error/failure.dart';
 import 'package:trading_app/core/usecase/usecase.dart';
 import 'package:trading_app/features/market/domain/usecases/stop_market_feed.dart';
 
@@ -11,7 +12,7 @@ void main() {
   test('stops the feed', () {
     final repository = MockMarketRepository();
 
-    expect(StopMarketFeed(marketRepository: repository)(const NoParams()), const Right(unit));
+    expect(StopMarketFeed(marketRepository: repository)(const NoParams()), const Right<Failure, Unit>(unit));
     verify(repository.stopFeed).called(1);
   });
 }

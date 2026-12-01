@@ -27,7 +27,9 @@ abstract final class PortfolioEngine {
       quantity: quantity,
       price: price,
     );
-    if (rejection != null) return Left(rejection);
+    if (rejection != null) {
+      return Left(rejection);
+    }
 
     final holdings = Map<String, Holding>.of(portfolio.holdings);
     final existing = holdings[symbol];

@@ -11,7 +11,7 @@ import 'package:trading_app/features/market/domain/entities/stock.dart';
 import 'package:trading_app/features/trading/domain/entities/order.dart';
 import 'package:trading_app/features/trading/domain/entities/portfolio.dart';
 
-import '../support/app_harness.dart';
+import '../../../../support/app_harness.dart';
 
 /// Opens the debug sheet from the LIVE pill in the app bar.
 Future<void> openFeedSettings(WidgetTester tester) async {
@@ -94,8 +94,9 @@ void main() {
   });
 
   testWidgets('with the simulated feed the tick rate can be changed and is measured', (tester) async {
-    tester.view.physicalSize = const Size(430, 932);
-    tester.view.devicePixelRatio = 1;
+    tester.view
+      ..physicalSize = const Size(430, 932)
+      ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final feed = MockMarketFeedDataSource(
       stocks: StockUniverse.all,

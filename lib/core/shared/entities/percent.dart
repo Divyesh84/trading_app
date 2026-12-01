@@ -18,7 +18,9 @@ class Percent extends Equatable implements Comparable<Percent> {
   /// Returns [zero] when [whole] is zero (for example, nothing invested), as
   /// a percentage of nothing is not meaningful to show.
   factory Percent.ratio(Money part, Money whole) {
-    if (whole.isZero) return zero;
+    if (whole.isZero) {
+      return zero;
+    }
     return Percent.basisPoints(roundedDivision(part.paise * 10000, whole.paise));
   }
 

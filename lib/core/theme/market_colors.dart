@@ -68,7 +68,9 @@ class MarketColors extends ThemeExtension<MarketColors> {
 
   @override
   MarketColors lerp(ThemeExtension<MarketColors>? other, double t) {
-    if (other is! MarketColors) return this;
+    if (other is! MarketColors) {
+      return this;
+    }
     return MarketColors(
       gain: Color.lerp(gain, other.gain, t)!,
       loss: Color.lerp(loss, other.loss, t)!,

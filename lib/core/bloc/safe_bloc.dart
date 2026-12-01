@@ -8,7 +8,9 @@ abstract class SafeBloc<Event, State> extends Bloc<Event, State> {
 
   @override
   void add(Event event) {
-    if (isClosed) return;
+    if (isClosed) {
+      return;
+    }
     super.add(event);
   }
 }

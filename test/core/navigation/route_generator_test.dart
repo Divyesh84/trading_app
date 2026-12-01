@@ -6,7 +6,7 @@ import 'package:trading_app/features/trading/domain/entities/order.dart';
 import 'package:trading_app/features/trading/presentation/pages/order_confirmation_page.dart';
 import 'package:trading_app/features/trading/presentation/pages/order_ticket_page.dart';
 
-import '../support/app_harness.dart';
+import '../../support/app_harness.dart';
 
 Finder get marketList => find
     .descendant(

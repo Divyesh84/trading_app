@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:trading_app/core/shared/entities/money.dart';
 import 'package:trading_app/features/holdings/domain/entities/holdings_sort.dart';
-import 'package:trading_app/features/holdings/domain/entities/portfolio_summary.dart';
 import 'package:trading_app/features/trading/domain/entities/holding.dart';
 
 Holding holding(String symbol, int quantity, String invested) =>
@@ -46,25 +45,15 @@ void main() {
       addTearDown(() => prices['SBIN'] = Money.parse('975.00'));
       expect(order(HoldingsSort.initial), ['SBIN', 'TCS', 'ITC']);
     });
-  });
 
-  group('PortfolioSummary', () {
-    test('equals the sum of the individual rows', () {
-      final summary = PortfolioSummary.of(holdings, ltp);
-      final rowPnl = holdings.fold(Money.zero, (sum, h) => sum + h.pnl(ltp(h.symbol)));
-      final rowValue = holdings.fold(Money.zero, (sum, h) => sum + h.currentValue(ltp(h.symbol)));
+    test('is equal by value', () {
+      const a = HoldingsSort(HoldingsSortField.symbol, descending: false);
+      const b = HoldingsSort(HoldingsSortField.symbol, descending: false);
 
-      expect(summary.pnl, rowPnl);
-      expect(summary.currentValue, rowValue);
-      expect(summary.invested, Money.parse('55700.00'));
-      expect(summary.pnl, Money.parse('150.00'));
-      expect(summary.pnlPercent.basisPoints, 27); // 150 / 55,700 = 0.269%
-    });
-
-    test('is zero for an empty portfolio', () {
-      final summary = PortfolioSummary.of(const [], ltp);
-      expect(summary.pnl, Money.zero);
-      expect(summary.pnlPercent.basisPoints, 0);
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(a.reversed(), isNot(a));
+      expect(HoldingsSort.byField(HoldingsSortField.pnl), HoldingsSort.initial);
     });
   });
 }

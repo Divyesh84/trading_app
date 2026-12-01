@@ -16,7 +16,9 @@ class RemoveStockFromWatchlist implements SyncUseCase<Unit, RemoveStockFromWatch
   Either<Failure, Unit> call(RemoveStockFromWatchlistParam params) {
     final current = watchlistRepository.watchlists;
     final list = current.byId(params.watchlistId);
-    if (list == null) return Left(WatchlistNotFound(params.watchlistId));
+    if (list == null) {
+      return Left(WatchlistNotFound(params.watchlistId));
+    }
     watchlistRepository.save(current.withReplaced(list.withoutStock(params.symbol)));
     return const Right(unit);
   }

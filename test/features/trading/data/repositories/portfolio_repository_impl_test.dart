@@ -1,7 +1,8 @@
-import 'package:dartz/dartz.dart' show Left, Right, unit;
+import 'package:dartz/dartz.dart' show Left, Right, Unit, unit;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:trading_app/core/error/failure.dart';
 import 'package:trading_app/core/error/generic_failure.dart';
 import 'package:trading_app/core/error/storage_failure.dart';
 import 'package:trading_app/core/services/database/key_value_store.dart';
@@ -30,7 +31,7 @@ void main() {
     final changes = <Portfolio>[];
     repository.watchPortfolio().listen(changes.add);
 
-    expect(await repository.save(tradedPortfolio), const Right(unit));
+    expect(await repository.save(tradedPortfolio), const Right<Failure, Unit>(unit));
 
     expect(repository.portfolio, tradedPortfolio);
     expect(changes, [tradedPortfolio]);
@@ -49,7 +50,7 @@ void main() {
     repository.watchPortfolio().listen(changes.add);
     storage.failWrites = true;
 
-    expect(await repository.save(tradedPortfolio), const Left(StorageFailure()));
+    expect(await repository.save(tradedPortfolio), const Left<Failure, Unit>(StorageFailure()));
 
     expect(repository.portfolio, Portfolio.initial());
     expect(changes, isEmpty);
@@ -62,7 +63,7 @@ void main() {
     when(() => dataSource.save(any())).thenThrow(StateError('disk on fire'));
     final repository = PortfolioRepositoryImpl(localDataSource: dataSource);
 
-    expect(await repository.save(tradedPortfolio), const Left(GenericFailure()));
+    expect(await repository.save(tradedPortfolio), const Left<Failure, Unit>(GenericFailure()));
     expect(repository.portfolio, Portfolio.initial());
   });
 

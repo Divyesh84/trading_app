@@ -3,12 +3,12 @@ import 'package:material_ui/material_ui.dart';
 /// Centered icon + title + explanation, with an optional call to action.
 class EmptyState extends StatelessWidget {
   const EmptyState({
-    super.key,
     required this.icon,
     required this.title,
     required this.message,
     this.actionLabel,
     this.onAction,
+    super.key,
   });
 
   final IconData icon;

@@ -125,10 +125,10 @@ class ManageWatchlistsSheet extends StatelessWidget {
 ///    `4 stocks`
 class _WatchlistTile extends StatelessWidget {
   const _WatchlistTile({
-    super.key,
     required this.index,
     required this.watchlist,
     required this.selected,
+    super.key,
   });
 
   final int index;

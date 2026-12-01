@@ -99,7 +99,9 @@ class OrderTicketBloc extends SafeBloc<OrderTicketEvent, OrderTicketState> {
   }
 
   void _onSelectStock(SelectStockEvent event, Emitter<OrderTicketState> emit) {
-    if (state.isBusy) return;
+    if (state.isBusy) {
+      return;
+    }
     emit(
       _recheck(
         state.copyWith(
@@ -112,12 +114,16 @@ class OrderTicketBloc extends SafeBloc<OrderTicketEvent, OrderTicketState> {
   }
 
   void _onSelectOrderSide(SelectOrderSideEvent event, Emitter<OrderTicketState> emit) {
-    if (state.isBusy) return;
+    if (state.isBusy) {
+      return;
+    }
     emit(_recheck(state.copyWith(side: event.side, submission: const SubmissionIdle())));
   }
 
   void _onChangeQuantity(ChangeQuantityEvent event, Emitter<OrderTicketState> emit) {
-    if (state.isBusy) return;
+    if (state.isBusy) {
+      return;
+    }
     emit(
       _recheck(
         state.copyWith(quantity: QuantityInput.parse(event.text), submission: const SubmissionIdle()),
@@ -129,7 +135,9 @@ class OrderTicketBloc extends SafeBloc<OrderTicketEvent, OrderTicketState> {
     final symbol = state.symbol;
     final quantity = state.quantity;
     // The button is disabled in these cases; this also stops a double tap.
-    if (!state.canSubmit || symbol == null || quantity is! ValidQuantity) return;
+    if (!state.canSubmit || symbol == null || quantity is! ValidQuantity) {
+      return;
+    }
 
     emit(state.copyWith(submission: const SubmissionInProgress()));
     Either<Failure, Order> result;
@@ -151,7 +159,9 @@ class OrderTicketBloc extends SafeBloc<OrderTicketEvent, OrderTicketState> {
   /// A new snapshot usually moves other stocks only; then nothing changes.
   OrderTicketState _withQuoteFrom(MarketSnapshot snapshot) {
     final symbol = state.symbol;
-    if (symbol == null) return state;
+    if (symbol == null) {
+      return state;
+    }
     final quote = snapshot.quotes[symbol];
     return quote == null || quote == state.quote ? state : _recheck(state.copyWith(quote: quote));
   }

@@ -39,7 +39,9 @@ class _StockSelectorSheetState extends State<StockSelectorSheet> {
 
   List<Stock> get _matches {
     final query = _query.text.trim().toLowerCase();
-    if (query.isEmpty) return StockUniverse.all;
+    if (query.isEmpty) {
+      return StockUniverse.all;
+    }
     return [
       for (final stock in StockUniverse.all)
         if (stock.symbol.toLowerCase().contains(query) || stock.name.toLowerCase().contains(query))

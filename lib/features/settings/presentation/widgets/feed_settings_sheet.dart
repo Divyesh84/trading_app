@@ -40,7 +40,9 @@ class _FeedSettingsSheetState extends State<FeedSettingsSheet> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_sampler != null) return;
+    if (_sampler != null) {
+      return;
+    }
     final quotes = context.read<QuotesBloc>();
     _lastCount = quotes.state.ticksReceived;
     _sampler = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -171,7 +173,9 @@ class _ResetAccountTile extends StatelessWidget {
         ],
       ),
     );
-    if (confirmed == true) await cubit.reset();
+    if (confirmed ?? false) {
+      await cubit.reset();
+    }
   }
 
   @override
@@ -183,7 +187,9 @@ class _ResetAccountTile extends StatelessWidget {
           ResetPortfolioFailed(:final failure) => 'Could not reset the account. ${failure.message}',
           ResetPortfolioIdle() || ResetPortfolioInProgress() => null,
         };
-        if (message != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+        if (message != null) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+        }
       },
       child: ListTile(
         contentPadding: EdgeInsets.zero,

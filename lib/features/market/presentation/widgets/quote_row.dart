@@ -17,7 +17,7 @@ import 'package:trading_app/features/trading/presentation/bloc/portfolio_bloc.da
 /// stock's quote (through a [QuoteBuilder]), and the [RepaintBoundary]
 /// keeps its flashes from repainting neighbouring rows.
 class QuoteRow extends StatelessWidget {
-  const QuoteRow({super.key, required this.symbol, this.onTap});
+  const QuoteRow({required this.symbol, this.onTap, super.key});
 
   final String symbol;
   final VoidCallback? onTap;
@@ -134,7 +134,9 @@ class _HeldBadge extends StatelessWidget {
     return BlocSelector<PortfolioBloc, Portfolio, int>(
       selector: (portfolio) => portfolio.heldQuantity(symbol),
       builder: (context, held) {
-        if (held == 0) return const SizedBox.shrink();
+        if (held == 0) {
+          return const SizedBox.shrink();
+        }
         final color = Theme.of(context).colorScheme.primary;
         return Padding(
           padding: const EdgeInsets.only(left: 8),

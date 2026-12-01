@@ -15,10 +15,10 @@ import 'package:material_ui/material_ui.dart';
 /// them. Ink splashes from rows inside [child] paint on the sheet.
 class SheetLayout extends StatelessWidget {
   const SheetLayout({
-    super.key,
+    required this.child,
     this.header,
     this.floating,
-    required this.child,
+    super.key,
   });
 
   /// Sits on the tinted background above the sheet (summary cards, tabs).

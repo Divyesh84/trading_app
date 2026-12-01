@@ -56,50 +56,94 @@ genhtml coverage/lcov.info -o coverage/html   # genhtml comes with lcov (brew in
 open coverage/html/index.html
 ```
 
-* **Unit tests** (`test/core`, `test/features`) cover money and percent arithmetic, order validation and execution, holdings sorting and totals, the quote store's per-frame batching, the mock feed, persistence (including corrupt saves and failed writes) and the watchlist controller.
-* **Widget tests** (`test/widget`) run the whole app against a hand-driven feed (`test/support/manual_market_feed.dart`) and in-memory storage. They cover every tab, the order ticket and confirmation screens (including save failures), watchlist management (search & add, undo, drag reorder, the 10-list limit), the debug feed sheet, and pausing the feed while the app is in the background.
+The `test/` folder mirrors `lib/`, so the tests for a file sit at the same path:
+
+* **Domain and data** (`test/core`, `test/features/*/domain`, `test/features/*/data`): money and percent arithmetic, order rules and execution, every use case (with `mocktail` mocks of the repositories), JSON models (including corrupt and old saves), and repositories against in-memory storage.
+* **Presentation** (`test/features/*/presentation`): every bloc and cubit with `bloc_test`, plus widget tests for each page and widget. Page tests run the whole app against a hand-driven feed (`test/support/manual_market_feed.dart`) and in-memory storage.
+* **Flows** (`test/flows`): journeys that cross features, such as placing an order and following it to the confirmation, the Orders tab and Holdings, or managing watchlists end to end.
 * The handful of uncovered lines are the platform storage plugin's own failure branches, which can't be triggered without mocking the plugin, and one defensive code path in the holdings list.
 
 ---
 
 ## Architecture
 
-Feature-first folders, each split into `domain` (pure Dart models and rules), `data` (persistence, feed), `application` (controllers/state) and `presentation` (widgets). There are no state-management packages: everything is `ValueNotifier`/`ChangeNotifier`, so each widget subscribes to exactly the piece of state it renders.
+Clean Architecture, feature by feature, following the conventions of the team's `kuhoo-student-app`. Each feature has three layers, and dependencies only point inwards:
+
+| Layer | Contains | Depends on |
+|---|---|---|
+| `domain/` | entities, failures, repository *interfaces*, use cases, domain services | nothing but pure Dart (`equatable`, `dartz`) |
+| `data/` | data sources, JSON models, repository implementations | domain |
+| `presentation/` | blocs and cubits, pages, widgets, UI models | domain (through use cases) |
+
+* **Use cases are the only way into the domain.** Each is a small callable class (`placeMarketOrder(PlaceMarketOrderParam(...))`) that depends on repository interfaces, never on the data layer.
+* **Failures are values, not exceptions.** Use cases return `Either<Failure, T>` (`dartz`); a failure carries a message written for the user. Order and watchlist failures are `sealed` classes, so a `switch` must handle every reason.
+* **State management is `flutter_bloc`.** Blocs only call use cases and follow repository streams; widgets select just the slice they render. `SafeBloc`/`SafeCubit` ignore events that arrive after a screen has closed.
+* **Dependency injection is `get_it`**, wired in one place (`core/injector/injector.dart`). Repositories are singletons, use cases are lazy singletons, and blocs are factories.
+* **Navigation is `go_router`.** Each page declares its `path` and builds its own locations with `route(...)`; the routes live in `core/navigation/`.
+* Events, states and failures are `sealed` classes, and entities are immutable `Equatable` values.
 
 ```
 lib/
-├── main.dart                       entry point (opens storage, starts services)
-├── app/                            composition root, DI scope, navigation shell
+├── main.dart                     entry point: opens storage, registers dependencies
 ├── core/
-│   ├── money/                      Money (paise), Percent (basis points), formatting
-│   ├── storage/                    KeyValueStore port over shared_preferences
-│   ├── theme/                      gain/loss colours, tabular figures
-│   ├── util/                       SerialQueue, IdGenerator, TimeFormat
-│   └── widgets/                    EmptyState, InlineMessage
+│   ├── app/                      TradingApp, app-wide bloc providers
+│   ├── bloc/                     SafeBloc, SafeCubit
+│   ├── error/                    Failure, GenericFailure, StorageFailure
+│   ├── injector/                 get_it registrations
+│   ├── navigation/               go_router routes
+│   ├── services/database/        KeyValueStore over shared_preferences
+│   ├── shared/                   Money, Percent; shared widgets
+│   ├── theme/                    gain/loss colours, tabular figures
+│   ├── usecase/                  UseCase, SyncUseCase, StreamUseCase
+│   └── utils/                    SerialQueue, IdGenerator, formatting
 └── features/
-    ├── market/                     feed → QuoteStore → flashing price cells, overview
-    ├── watchlist/                  model, repository, controller, screens
-    ├── trading/                    order engine, portfolio, ticket, confirmation, orders
-    ├── holdings/                   live sort & summary, holdings screen
-    └── settings/                   debug feed sheet
+    ├── market/                   mock feed, quotes, feed control, Markets tab
+    ├── watchlist/                watchlists, Watchlist tab, manage sheet, stock picker
+    ├── trading/                  portfolio, orders, order ticket, confirmation, Orders tab
+    ├── holdings/                 live sort and totals, Holdings tab
+    ├── settings/                 debug feed sheet, reset account
+    └── home/                     the tab bar
+```
+
+Every feature folder has the same shape, for example:
+
+```
+features/trading/
+├── data/          datasource/  models/  repositories/
+├── domain/        entities/  failures/  repositories/  services/  usecases/
+└── presentation/  bloc/  pages/  ui_models/  widgets/
 ```
 
 ### Data flow
 
 ```
-MockMarketFeed ──ticks──▶ QuoteStore ──┬─ latest(symbol)        ← order execution (always the true LTP)
- (only source of prices)               ├─ listenable(symbol)    ← one ValueNotifier per stock, flushed ≤ once/frame
-                                       └─ revision              ← aggregates (indices, movers, totals, sort order)
+MockMarketFeedDataSource ─ticks─▶ MarketRepositoryImpl ─┬─ latestQuote(symbol)   ← PlaceMarketOrder (fills at the newest tick)
+ (the only source of prices)                            ├─ watchQuotes()         ← QuotesBloc → QuoteBuilder (one stock per cell)
+                                                        └─ watchFeedStatus()     ← MarketFeedCubit, OrderTicketBloc
+
+OrderTicketBloc ─▶ ValidateOrder      (on every change, at the price on screen)
+                └▶ PlaceMarketOrder ─▶ PortfolioRepository.save ─▶ watchPortfolio() ─▶ PortfolioBloc, OrderTicketBloc
 ```
 
-* **One feed, one store.** `QuoteStore` is the feed's only subscriber; every screen, and order execution, reads from it. Two watchlists containing the same stock bind to the *same* notifier, so they can't disagree.
-* **Frame conflation.** Ticks update `latest` synchronously, while the UI notifiers are flushed in a batch at most once per frame (`SchedulerBinding.scheduleFrameCallback`). 500 ticks between two frames cost one rebuild of that stock's cells. Orders still fill at the newest tick, not the price last painted.
-* **Fine-grained rebuilds.** Rows are built once; only the LTP/change cells listen to their own stock. `FlashingPrice` rebuilds its text once per price change and animates the highlight in an `AnimatedBuilder` that reuses the text child, so a flash is a repaint, not a relayout. Rows sit in `RepaintBoundary`s. A widget test asserts that a tick on RELIANCE doesn't rebuild TCS's cell.
-* **Only the visible tab is mounted**, so hidden screens don't do work on every tick. Returning to a tab builds it from the store's current quotes (never stale), and `PageStorageKey`s restore scroll positions.
+* **One feed, one repository.** `MarketRepositoryImpl` is the feed's only subscriber; every screen and every order reads prices through it, so two watchlists showing the same stock can't disagree.
+* **Frame conflation.** Each tick updates the latest quote at once, but the screen gets at most one new snapshot per frame (`SchedulerBinding.scheduleFrameCallback`), so 500 ticks between two frames cost one rebuild. Orders still fill at the newest tick, not the price last painted.
+* **Fine-grained rebuilds.** Rows are built once; only the price cells select their own stock from `QuotesBloc` (`QuoteBuilder`, a `BlocSelector`). `FlashingPrice` animates the highlight without relaying out the text, and rows sit in `RepaintBoundary`s. A widget test asserts that a tick on RELIANCE doesn't rebuild TCS's cells.
+* **One-way data.** A bloc event runs a use case, the use case saves through the repository, and the repository's stream brings the new state back to every bloc that shows it. The order ticket, the Holdings and Orders tabs and the confirmation can't drift apart.
+* **Only the visible tab is built.** All four tabs are one route (`/home/:tab`) that keeps the same page as you switch, so hidden tabs don't rebuild on every tick, there's no transition between tabs, and scroll positions are kept. Returning to a tab builds it from the current prices.
+
+### Navigation
+
+| Location | Page |
+|---|---|
+| `/home/watchlist`, `/home/market`, `/home/holdings`, `/home/orders` | the tabs |
+| `/ticket`, `/ticket?symbol=TCS`, `/ticket?symbol=TCS&side=sell` | the order ticket, blank or pre-filled |
+| `/order/<id>` | an executed order (looked up in the order history) |
+
+`/`, an unknown tab or an unknown location opens the watchlist.
 
 ### The mock feed
 
-`MockMarketFeed` simulates a mean-reverting random walk (Ornstein–Uhlenbeck on log price) around each stock's opening price. Open is within ±1.2% of the previous close, with a ±10% circuit band. Every price is snapped to the NSE ₹0.05 tick grid. Each tick goes to a randomly chosen stock, so arrivals look like a real feed rather than a metronome. The driver timer uses `Timer.tick` to account for missed periods, so the long-run rate stays accurate under load (catch-up is capped after a stall). The feed pauses when the app is backgrounded and resumes when it returns.
+`MockMarketFeedDataSource` simulates a mean-reverting random walk (Ornstein–Uhlenbeck on log price) around each stock's opening price. Open is within ±1.2% of the previous close, with a ±10% circuit band. Every price is snapped to the NSE ₹0.05 tick grid. Each tick goes to a randomly chosen stock, so arrivals look like a real feed rather than a metronome. The driver timer uses `Timer.tick` to account for missed periods, so the long-run rate stays accurate under load (catch-up is capped after a stall). The feed pauses when the app is backgrounded and resumes when it returns.
 
 The model runs in `double` internally, but what leaves the feed is always an exact integer number of paise.
 
@@ -116,10 +160,10 @@ The model runs in `double` internally, but what leaves the feed is always an exa
 
 ## Orders, validation and edge cases
 
-* `PortfolioEngine.execute` is a **pure function** (portfolio + order + price → fill or typed rejection) and `OrderValidator` is the single home of the business rules. The ticket runs the validator with the live price on every tick to show inline errors and disable submit; the engine runs it again at execution.
-* Typed rejections with user-facing messages: invalid quantity, insufficient funds (shows the shortfall), insufficient holdings, feed paused, order not saved.
+* `PortfolioEngine.execute` is a **pure domain service** (portfolio + order + price → fill or `OrderFailure`), and `OrderValidator` is the single home of the business rules. The ticket checks the order through `ValidateOrder` whenever the price, the portfolio, the feed or the form changes, to show inline errors and disable submit; `PlaceMarketOrder` applies the same rules again at execution.
+* Every reason an order can be refused is an `OrderFailure` with a user-facing message: invalid quantity, insufficient funds (shows the shortfall), insufficient holdings, feed paused, order not saved. An unknown stock is the market's `UnknownStockFailure`.
 * Quantity parsing is strict and specific: fractional, negative, zero, empty, non-numeric and over-limit (1,00,000 per order) input each get their own message.
-* **Orders are serialised** (`SerialQueue`), so a double tap or concurrent submits can't both spend the same cash (there's a test that fires three orders at once).
+* **Orders are serialised** (a `SerialQueue` inside `PlaceMarketOrder`, which is a singleton), so a double tap or concurrent submits can't both spend the same cash (there's a test that fires three orders at once).
 * **Atomic persistence.** Wallet, holdings and order history are one JSON document under one key, so a trade is saved all-or-nothing. The new portfolio is published only after the save succeeds; if the save fails, the order is rejected and nothing changes.
 * **Corrupt or unreadable saves** are moved aside (`<key>.corrupt`) and the app starts fresh instead of crashing. If platform storage can't be opened at all, the app runs with in-memory storage.
 * Watchlists: names are validated (empty, duplicate, length), with at most 10 lists. Unknown or duplicate symbols in saved data are dropped.
@@ -128,27 +172,27 @@ The model runs in `double` internally, but what leaves the feed is always an exa
 
 | Scenario | Where | Test |
 |---|---|---|
-| Watchlists restored after restart | `WatchlistRepository`, `WatchlistController.load` | `watchlist_controller_test`, `watchlist_screen_test` |
-| Reorder keeps live price binding correct | rows keyed by symbol; `FlashingPrice.didUpdateWidget` rebinds safely | `watchlist_screen_test` |
-| Removed stock stops updating and is gone after restart | row disposed (listener removed); persisted | `watchlist_screen_test` |
-| Same stock in two watchlists shows identical prices | one shared notifier per symbol in `QuoteStore` | `watchlist_screen_test` |
-| Empty watchlist shows empty state | `WatchlistScreen` | `watchlist_screen_test` |
-| Row tap opens pre-filled ticket | `OrderTicketScreen.open` | `watchlist_screen_test`, `holdings_screen_test` |
-| Only affected cells rebuild | per-symbol notifiers, `FlashingPrice` | `market_screen_test` (build counts) |
-| Smooth while scrolling / under stress | frame conflation, repaint boundaries | `quote_store_test`, `market_screen_test` (500-tick burst = 1 rebuild) |
-| Flash colour differs up vs down | `FlashingPrice` | `market_screen_test` |
-| Prices current after navigating back | screens read the store's current quote on build | `market_screen_test` |
-| Ticket LTP and order value update live | `ListenableBuilder` over quote + wallet + feed state | `order_ticket_test` |
-| Order value over balance blocked | `OrderValidator` → inline error, disabled submit | `order_ticket_test`, `portfolio_engine_test` |
-| Buy debits qty × LTP and creates/updates holding | `PortfolioEngine` | `portfolio_engine_test`, `order_ticket_test` |
-| Sell more than held blocked | `OrderValidator` | `order_ticket_test`, `portfolio_engine_test` |
-| Fractional / negative / zero quantity blocked | `QuantityInput` | `quantity_input_test`, `order_ticket_test` |
+| Watchlists restored after restart | `WatchlistRepositoryImpl`, `WatchlistLocalDataSourceImpl` | `watchlist_repository_impl_test`, `watchlist_page_test` |
+| Reorder keeps live price binding correct | rows keyed by symbol; `FlashingPrice.didUpdateWidget` rebinds safely | `watchlist_page_test` |
+| Removed stock stops updating and is gone after restart | row disposed; change saved through `RemoveStockFromWatchlist` | `watchlist_page_test` |
+| Same stock in two watchlists shows identical prices | both read the same quote from `QuotesBloc` | `watchlist_page_test` |
+| Empty watchlist shows empty state | `WatchlistPage` | `watchlist_page_test` |
+| Row tap opens pre-filled ticket | `OrderTicketPage.open` (`/ticket?symbol=…`) | `watchlist_page_test`, `holdings_page_test` |
+| Only affected cells rebuild | `QuoteBuilder` selects one stock; `FlashingPrice` | `market_page_test` (build counts) |
+| Smooth while scrolling / under stress | frame conflation in `MarketRepositoryImpl`, repaint boundaries | `market_repository_impl_test`, `market_page_test` (500-tick burst = 1 rebuild) |
+| Flash colour differs up vs down | `FlashingPrice` | `market_page_test` |
+| Prices current after navigating back | pages read the current snapshot on build | `market_page_test` |
+| Ticket LTP and order value update live | `OrderTicketBloc` follows the quote, portfolio and feed | `order_ticket_bloc_test`, `order_ticket_page_test` |
+| Order value over balance blocked | `OrderValidator` via `ValidateOrder` → inline error, disabled submit | `order_ticket_page_test`, `order_validator_test` |
+| Buy debits qty × LTP and creates/updates holding | `PortfolioEngine`, `PlaceMarketOrder` | `portfolio_engine_test`, `place_market_order_test` |
+| Sell more than held blocked | `OrderValidator` | `order_ticket_page_test`, `portfolio_engine_test` |
+| Fractional / negative / zero quantity blocked | `QuantityInput` | `quantity_input_test`, `order_ticket_page_test` |
 | No visible floating-point drift | `Money` (paise) | `money_test`, `portfolio_engine_test` |
-| Buy appears in / updates Holdings | portfolio controller notifies the holdings screen | `holdings_screen_test` |
-| Selling to zero removes the holding | `PortfolioEngine` | `portfolio_engine_test`, `holdings_screen_test` |
-| P&L updates without re-rendering the list | rows listen to their own quote; list re-sorts only when the order changes | `holdings_screen_test` |
-| Sort order follows prices (loss → gain reorders) | `HoldingsSort` + `HoldingsList` | `holdings_domain_test`, `holdings_screen_test` |
-| Summary equals sum of rows | `PortfolioSummary` over the same displayed quotes | `holdings_domain_test`, `holdings_screen_test` |
+| Buy appears in / updates Holdings | `PortfolioBloc` follows the portfolio repository | `holdings_page_test`, `portfolio_bloc_test` |
+| Selling to zero removes the holding | `PortfolioEngine` | `portfolio_engine_test`, `holdings_page_test` |
+| P&L updates without re-rendering the list | rows select their own quote; the list re-sorts only when the order changes | `holdings_page_test` |
+| Sort order follows prices (loss → gain reorders) | `HoldingsSort`, `HoldingsSortCubit`, `HoldingsList` | `holdings_sort_test`, `holdings_page_test` |
+| Summary equals sum of rows | `PortfolioSummary` over the same displayed quotes | `portfolio_summary_test`, `holdings_page_test` |
 | All 10 held, still smooth | same per-row binding; keyed rows + `findChildIndexCallback` keep state across re-sorts | (perf overlay in debug sheet) |
 
 ## UI notes for dense data
@@ -164,7 +208,7 @@ The visual language follows the conventions of Indian broker apps. Each tab has 
 
 ## Trade-offs and possible next steps
 
-* **No state-management package.** For this size, `ValueNotifier` + an `InheritedWidget` scope keeps rebuild scope explicit and dependencies at zero; Riverpod/Bloc would be reasonable at larger scale.
+* **Clean Architecture adds files.** A small feature (a sort order, a reset button) still gets a use case, a cubit and tests. In exchange, every rule is testable without Flutter, and the data layer can change without touching a screen.
 * `shared_preferences` with one JSON document per aggregate is enough here; a real app would use a database (e.g. drift/sqflite) for order history.
 * Market orders only, with no order book, slippage, brokerage or taxes. Order history keeps the latest 1,000 orders.
-* The feed is a `MarketDataFeed` interface; swapping in a WebSocket implementation wouldn't touch any screen.
+* The feed is a `MarketFeedDataSource` interface; swapping in a WebSocket implementation wouldn't touch the domain or any screen.

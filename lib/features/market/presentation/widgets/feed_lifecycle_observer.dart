@@ -6,7 +6,7 @@ import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.
 /// Pauses the market feed while the app is in the background and resumes
 /// it on return (unless the user had paused it themselves).
 class FeedLifecycleObserver extends StatefulWidget {
-  const FeedLifecycleObserver({super.key, required this.child});
+  const FeedLifecycleObserver({required this.child, super.key});
 
   final Widget child;
 

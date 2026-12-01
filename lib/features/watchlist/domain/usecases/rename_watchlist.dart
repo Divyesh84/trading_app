@@ -16,9 +16,13 @@ class RenameWatchlist implements SyncUseCase<Unit, RenameWatchlistParam> {
   Either<Failure, Unit> call(RenameWatchlistParam params) {
     final current = watchlistRepository.watchlists;
     final list = current.byId(params.watchlistId);
-    if (list == null) return Left(WatchlistNotFound(params.watchlistId));
+    if (list == null) {
+      return Left(WatchlistNotFound(params.watchlistId));
+    }
     final invalid = current.validateName(params.name, excludingId: list.id);
-    if (invalid != null) return Left(invalid);
+    if (invalid != null) {
+      return Left(invalid);
+    }
     watchlistRepository.save(current.withReplaced(list.renamed(params.name.trim())));
     return const Right(unit);
   }

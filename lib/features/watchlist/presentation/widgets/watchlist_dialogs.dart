@@ -27,7 +27,9 @@ Future<void> createWatchlist(BuildContext context) async {
       validate: (value) => watchlists.state.watchlists.validateName(value)?.message,
     ),
   );
-  if (name != null) watchlists.add(CreateWatchlistEvent(name));
+  if (name != null) {
+    watchlists.add(CreateWatchlistEvent(name));
+  }
 }
 
 Future<void> renameWatchlist(BuildContext context, Watchlist watchlist) async {
@@ -41,7 +43,9 @@ Future<void> renameWatchlist(BuildContext context, Watchlist watchlist) async {
       validate: (value) => watchlists.state.watchlists.validateName(value, excludingId: watchlist.id)?.message,
     ),
   );
-  if (name != null) watchlists.add(RenameWatchlistEvent(watchlist.id, name));
+  if (name != null) {
+    watchlists.add(RenameWatchlistEvent(watchlist.id, name));
+  }
 }
 
 Future<void> deleteWatchlist(BuildContext context, Watchlist watchlist) async {
@@ -73,7 +77,9 @@ Future<void> deleteWatchlist(BuildContext context, Watchlist watchlist) async {
       ],
     ),
   );
-  if (confirmed ?? false) watchlists.add(DeleteWatchlistEvent(watchlist.id));
+  if (confirmed ?? false) {
+    watchlists.add(DeleteWatchlistEvent(watchlist.id));
+  }
 }
 
 class _NameDialog extends StatefulWidget {
@@ -125,7 +131,9 @@ class _NameDialogState extends State<_NameDialog> {
         textInputAction: TextInputAction.done,
         decoration: InputDecoration(labelText: 'Name', errorText: _error),
         onChanged: (_) {
-          if (_error != null) setState(() => _error = null);
+          if (_error != null) {
+            setState(() => _error = null);
+          }
         },
         onSubmitted: (_) => _submit(),
       ),

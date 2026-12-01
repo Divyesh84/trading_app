@@ -59,7 +59,9 @@ class ManualMarketFeed implements MarketFeedDataSource {
   void pushError(Object error) => _ticks.addError(error);
 
   void _setRunning(bool running) {
-    if (_running == running) return;
+    if (_running == running) {
+      return;
+    }
     _running = running;
     _runningChanges.add(running);
   }

@@ -11,7 +11,7 @@ import '../../../../support/trading_fixtures.dart';
 void main() {
   test("follows the repository's changes", () {
     final repository = MockPortfolioRepository();
-    when(() => repository.watchPortfolio()).thenAnswer((_) => Stream.fromIterable([tradedPortfolio, Portfolio.initial()]));
+    when(repository.watchPortfolio).thenAnswer((_) => Stream.fromIterable([tradedPortfolio, Portfolio.initial()]));
 
     expect(
       WatchPortfolio(portfolioRepository: repository)(const NoParams()),

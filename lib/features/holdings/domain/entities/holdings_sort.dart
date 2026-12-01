@@ -36,8 +36,7 @@ class HoldingsSort extends Equatable {
   List<Holding> apply(Iterable<Holding> holdings, Money Function(String symbol) ltpOf) {
     final rows = [
       for (final holding in holdings) (holding: holding, ltp: ltpOf(holding.symbol)),
-    ];
-    rows.sort((a, b) {
+    ]..sort((a, b) {
       final primary = switch (field) {
         HoldingsSortField.pnl => a.holding.pnl(a.ltp).compareTo(b.holding.pnl(b.ltp)),
         HoldingsSortField.symbol => a.holding.symbol.compareTo(b.holding.symbol),

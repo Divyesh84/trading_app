@@ -8,7 +8,9 @@ abstract class SafeCubit<State> extends Cubit<State> {
 
   @override
   void emit(State state) {
-    if (isClosed) return;
+    if (isClosed) {
+      return;
+    }
     super.emit(state);
   }
 }

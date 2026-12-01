@@ -15,15 +15,23 @@ sealed class QuantityInput extends Equatable {
 
   static QuantityInput parse(String raw) {
     final text = raw.trim();
-    if (text.isEmpty) return const InvalidQuantityInput('Enter a quantity');
+    if (text.isEmpty) {
+      return const InvalidQuantityInput('Enter a quantity');
+    }
 
     if (_wholeNumber.hasMatch(text)) {
       final significant = text.replaceFirst(_leadingSignAndZeros, '');
       // More than 9 digits is over the limit; skip parsing to avoid overflow.
-      if (significant.length > 9) return _tooLarge;
+      if (significant.length > 9) {
+        return _tooLarge;
+      }
       final value = significant.isEmpty ? 0 : int.parse(significant);
-      if (value == 0) return const InvalidQuantityInput('Quantity must be at least 1');
-      if (value > OrderLimits.maxQuantity) return _tooLarge;
+      if (value == 0) {
+        return const InvalidQuantityInput('Quantity must be at least 1');
+      }
+      if (value > OrderLimits.maxQuantity) {
+        return _tooLarge;
+      }
       return ValidQuantity(value);
     }
     if (_negativeNumber.hasMatch(text)) {

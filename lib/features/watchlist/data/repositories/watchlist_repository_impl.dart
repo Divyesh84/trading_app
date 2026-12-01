@@ -46,7 +46,9 @@ class WatchlistRepositoryImpl implements WatchlistRepository {
   @override
   void save(WatchlistCollection watchlists) {
     _watchlists = watchlists;
-    if (!_changes.isClosed) _changes.add(watchlists);
+    if (!_changes.isClosed) {
+      _changes.add(watchlists);
+    }
     unawaited(_persist());
   }
 

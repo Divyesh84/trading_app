@@ -17,7 +17,7 @@ const ValueKey<String> confirmationTitleKey = ValueKey('confirmation-title');
 /// Shown after a successful order: what filled, at what price, and the
 /// resulting wallet balance and position.
 class OrderConfirmationPage extends StatelessWidget {
-  const OrderConfirmationPage({super.key, required this.orderId});
+  const OrderConfirmationPage({required this.orderId, super.key});
 
   /// The order, looked up in the order history.
   final String orderId;
@@ -31,7 +31,9 @@ class OrderConfirmationPage extends StatelessWidget {
     // The portfolio after this order (and any placed since).
     final portfolio = context.watch<PortfolioBloc>().state;
     final order = portfolio.orders.where((order) => order.id == orderId).firstOrNull;
-    if (order == null) return const _OrderNotFound();
+    if (order == null) {
+      return const _OrderNotFound();
+    }
     final holding = portfolio.holdings[order.symbol];
     final theme = Theme.of(context);
     final colors = MarketColors.of(context);

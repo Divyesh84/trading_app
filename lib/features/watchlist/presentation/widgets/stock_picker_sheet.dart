@@ -21,7 +21,7 @@ Future<Set<String>?> showStockPicker(BuildContext context, Watchlist watchlist) 
     );
 
 class StockPickerSheet extends StatefulWidget {
-  const StockPickerSheet({super.key, required this.watchlist});
+  const StockPickerSheet({required this.watchlist, super.key});
 
   final Watchlist watchlist;
 
@@ -51,7 +51,9 @@ class _StockPickerSheetState extends State<StockPickerSheet> {
 
   List<Stock> get _matches {
     final query = _query.text.trim().toLowerCase();
-    if (query.isEmpty) return StockUniverse.all;
+    if (query.isEmpty) {
+      return StockUniverse.all;
+    }
     return [
       for (final stock in StockUniverse.all)
         if (stock.symbol.toLowerCase().contains(query) || stock.name.toLowerCase().contains(query))

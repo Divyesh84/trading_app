@@ -22,7 +22,9 @@ class PortfolioLocalDataSourceImpl implements PortfolioLocalDataSource {
   @override
   PortfolioModel? load() {
     final raw = store.read(storageKey);
-    if (raw == null) return null;
+    if (raw == null) {
+      return null;
+    }
     try {
       return PortfolioModel.fromJson(jsonDecode(raw));
     } on FormatException catch (error) {

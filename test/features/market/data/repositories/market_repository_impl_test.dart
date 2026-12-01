@@ -1,13 +1,15 @@
 import 'dart:math';
 
-import 'package:dartz/dartz.dart' show Left, Right, unit;
+import 'package:dartz/dartz.dart' show Left, Right, Unit, unit;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:trading_app/core/error/failure.dart';
 import 'package:trading_app/core/shared/entities/money.dart';
 import 'package:trading_app/features/market/data/datasource/mock_market_feed_datasource.dart';
 import 'package:trading_app/features/market/data/repositories/market_repository_impl.dart';
 import 'package:trading_app/features/market/domain/entities/feed_status.dart';
 import 'package:trading_app/features/market/domain/entities/market_snapshot.dart';
+import 'package:trading_app/features/market/domain/entities/quote.dart';
 import 'package:trading_app/features/market/domain/entities/stock.dart';
 import 'package:trading_app/features/market/domain/failures/market_failure.dart';
 
@@ -82,7 +84,7 @@ void main() {
     });
 
     test('ignores ticks for unknown instruments', () {
-      feed.push('UNKNOWN', Money.rupees(10));
+      feed.push('UNKNOWN', const Money.rupees(10));
 
       expect(pendingFlushes, isEmpty);
       expect(repository.snapshot.ticksReceived, 0);
@@ -98,13 +100,14 @@ void main() {
     });
 
     test('latestQuote fails for a symbol the market does not list', () {
-      expect(repository.latestQuote('NOPE'), const Left(UnknownStockFailure('NOPE')));
+      expect(repository.latestQuote('NOPE'), const Left<Failure, Quote>(UnknownStockFailure('NOPE')));
     });
 
     test('keeps the last good prices when the feed reports an error', () {
-      feed.pushPrice('TCS', '3150.00');
-      feed.pushError(StateError('connection lost'));
-      feed.pushPrice('TCS', '3155.00');
+      feed
+        ..pushPrice('TCS', '3150.00')
+        ..pushError(StateError('connection lost'))
+        ..pushPrice('TCS', '3155.00');
       flush();
 
       expect(repository.snapshot.ltpOf('TCS'), Money.parse('3155.00'));
@@ -117,8 +120,9 @@ void main() {
       final statuses = <FeedStatus>[];
       repository.watchFeedStatus().listen(statuses.add);
 
-      repository.stopFeed();
-      repository.startFeed();
+      repository
+        ..stopFeed()
+        ..startFeed();
 
       expect(statuses.map((s) => s.isRunning), [false, true]);
       expect(repository.feedStatus.isRunning, isTrue);
@@ -127,7 +131,7 @@ void main() {
 
     test("refuses to change a fixed feed's tick rate", () {
       expect(repository.feedStatus.isRateAdjustable, isFalse);
-      expect(repository.setTickRate(5), const Left(FixedTickRateFailure()));
+      expect(repository.setTickRate(5), const Left<Failure, Unit>(FixedTickRateFailure()));
     });
 
     test('changes and reports the simulated tick rate', () async {
@@ -136,7 +140,7 @@ void main() {
       final statuses = <FeedStatus>[];
       simulatedRepository.watchFeedStatus().listen(statuses.add);
 
-      expect(simulatedRepository.setTickRate(10), const Right(unit));
+      expect(simulatedRepository.setTickRate(10), const Right<Failure, Unit>(unit));
 
       expect(simulatedRepository.feedStatus.ticksPerSecondPerStock, 10);
       expect(simulatedRepository.feedStatus.ticksPerSecond, 100);

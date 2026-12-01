@@ -41,7 +41,9 @@ class Watchlist extends Equatable {
   /// Adds [symbol] at [index] (clamped to the list), or at the end when
   /// [index] is null. Used for "undo" after a removal.
   Watchlist withStock(String symbol, {int? index}) {
-    if (!StockUniverse.isKnown(symbol) || contains(symbol)) return this;
+    if (!StockUniverse.isKnown(symbol) || contains(symbol)) {
+      return this;
+    }
     final position = index == null ? symbols.length : math.max(0, math.min(index, symbols.length));
     return _withSymbols([...symbols]..insert(position, symbol));
   }

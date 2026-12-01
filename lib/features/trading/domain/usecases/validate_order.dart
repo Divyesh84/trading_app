@@ -25,7 +25,9 @@ class ValidateOrder implements SyncUseCase<Unit, ValidateOrderParam> {
 
   @override
   Either<Failure, Unit> call(ValidateOrderParam params) {
-    if (!marketRepository.feedStatus.isRunning) return const Left(FeedUnavailable());
+    if (!marketRepository.feedStatus.isRunning) {
+      return const Left(FeedUnavailable());
+    }
     final rejection = OrderValidator.validate(
       portfolio: portfolioRepository.portfolio,
       symbol: params.symbol,

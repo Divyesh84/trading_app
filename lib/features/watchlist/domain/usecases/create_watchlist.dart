@@ -20,9 +20,13 @@ class CreateWatchlist implements SyncUseCase<Watchlist, CreateWatchlistParam> {
   @override
   Either<Failure, Watchlist> call(CreateWatchlistParam params) {
     final current = watchlistRepository.watchlists;
-    if (!current.canCreate) return const Left(WatchlistLimitReached(WatchlistCollection.maxWatchlists));
+    if (!current.canCreate) {
+      return const Left(WatchlistLimitReached(WatchlistCollection.maxWatchlists));
+    }
     final invalid = current.validateName(params.name);
-    if (invalid != null) return Left(invalid);
+    if (invalid != null) {
+      return Left(invalid);
+    }
     final list = Watchlist(id: idGenerator.next('WL'), name: params.name.trim(), symbols: const []);
     watchlistRepository.save(current.withAdded(list));
     return Right(list);

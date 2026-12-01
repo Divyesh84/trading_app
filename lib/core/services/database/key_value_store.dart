@@ -37,7 +37,7 @@ class SharedPreferencesStore implements KeyValueStore {
   String? read(String key) {
     try {
       return _prefs.getString(key);
-    } catch (error) {
+    } on Object catch (error) {
       // A value of the wrong type under our key: treat it as absent rather
       // than crashing on start-up.
       debugPrint('Ignoring unreadable value for "$key": $error');
@@ -49,10 +49,12 @@ class SharedPreferencesStore implements KeyValueStore {
   Future<void> write(String key, String value) async {
     try {
       final saved = await _prefs.setString(key, value);
-      if (!saved) throw StorageException('Could not save "$key"');
+      if (!saved) {
+        throw StorageException('Could not save "$key"');
+      }
     } on StorageException {
       rethrow;
-    } catch (error) {
+    } on Object catch (error) {
       throw StorageException('Could not save "$key"', error);
     }
   }
@@ -61,7 +63,7 @@ class SharedPreferencesStore implements KeyValueStore {
   Future<void> remove(String key) async {
     try {
       await _prefs.remove(key);
-    } catch (error) {
+    } on Object catch (error) {
       throw StorageException('Could not remove "$key"', error);
     }
   }
@@ -85,7 +87,9 @@ class InMemoryKeyValueStore implements KeyValueStore {
 
   @override
   Future<void> write(String key, String value) async {
-    if (failWrites) throw StorageException('Simulated write failure for "$key"');
+    if (failWrites) {
+      throw StorageException('Simulated write failure for "$key"');
+    }
     _values[key] = value;
   }
 

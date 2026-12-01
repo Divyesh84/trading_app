@@ -18,7 +18,9 @@ class ResetPortfolioCubit extends SafeCubit<ResetPortfolioState> {
   final ResetPortfolio _resetPortfolio;
 
   Future<void> reset() async {
-    if (state is ResetPortfolioInProgress) return;
+    if (state is ResetPortfolioInProgress) {
+      return;
+    }
     emit(const ResetPortfolioInProgress());
     final result = await _resetPortfolio(const NoParams());
     emit(result.fold<ResetPortfolioState>(ResetPortfolioFailed.new, (_) => const ResetPortfolioDone()));

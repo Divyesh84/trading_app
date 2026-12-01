@@ -94,7 +94,7 @@ class _SectionLabel extends StatelessWidget {
 /// LTP cell and the change pill listen to this instrument's quote, so a
 /// tick elsewhere never rebuilds this row.
 class MarketRow extends StatelessWidget {
-  const MarketRow({super.key, required this.symbol});
+  const MarketRow({required this.symbol, super.key});
 
   final String symbol;
 
@@ -159,7 +159,7 @@ class MarketRow extends StatelessWidget {
 /// `▲ 20.50 · 1.38%` on a tinted pill: direction by arrow and colour, so the
 /// numbers inside can stay unsigned and easy to read.
 class ChangePill extends StatelessWidget {
-  const ChangePill({super.key, required this.quote});
+  const ChangePill({required this.quote, super.key});
 
   final Quote quote;
 

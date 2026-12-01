@@ -20,7 +20,9 @@ class WatchlistLocalDataSourceImpl implements WatchlistLocalDataSource {
   @override
   WatchlistCollectionModel? load() {
     final raw = store.read(storageKey);
-    if (raw == null) return null;
+    if (raw == null) {
+      return null;
+    }
     try {
       return WatchlistCollectionModel.fromJson(jsonDecode(raw));
     } on FormatException catch (error) {

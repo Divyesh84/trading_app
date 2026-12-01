@@ -16,7 +16,7 @@ Future<void> main() async {
 Future<KeyValueStore> _openStorage() async {
   try {
     return SharedPreferencesStore(await SharedPreferences.getInstance());
-  } catch (error, stackTrace) {
+  } on Object catch (error, stackTrace) {
     debugPrint('Persistent storage unavailable; changes will not be saved.\n$error\n$stackTrace');
     return InMemoryKeyValueStore();
   }

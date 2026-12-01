@@ -126,7 +126,9 @@ class _OrderTicketViewState extends State<_OrderTicketView> {
   Future<void> _pickStock(String? current) async {
     final bloc = _bloc;
     final picked = await showStockSelector(context, selected: current);
-    if (picked != null) bloc.add(SelectStockEvent(picked));
+    if (picked != null) {
+      bloc.add(SelectStockEvent(picked));
+    }
   }
 
   /// The confirmation replaces the ticket, so Done goes back to where the
@@ -645,7 +647,9 @@ class _OrderSummary extends StatelessWidget {
     return BlocBuilder<OrderTicketBloc, OrderTicketState>(
       builder: (context, state) {
         final quote = state.quote;
-        if (quote == null) return const SizedBox.shrink();
+        if (quote == null) {
+          return const SizedBox.shrink();
+        }
         final side = state.side;
         final portfolio = state.portfolio;
         final orderValue = state.check.orderValue;
@@ -717,10 +721,10 @@ class _OrderSummary extends StatelessWidget {
 
 class _SummaryRow extends StatelessWidget {
   const _SummaryRow({
-    super.key,
     required this.label,
     required this.value,
     this.emphasize = false,
+    super.key,
   });
 
   final String label;

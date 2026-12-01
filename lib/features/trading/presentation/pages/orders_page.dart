@@ -105,7 +105,7 @@ class OrdersPage extends StatelessWidget {
 }
 
 /// Three lines, broker-app style:
-///   [BUY] Qty. 10                        14:05:09 · 1 Dec 2026
+///   BUY  Qty. 10                        14:05:09 · 1 Dec 2026
 ///   ICICIBANK                                     Avg. 1,406.80
 ///   Value ₹14,068.00 · Realised +₹12.00              COMPLETE
 class _OrderTile extends StatelessWidget {

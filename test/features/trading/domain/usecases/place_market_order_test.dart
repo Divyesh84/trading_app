@@ -65,35 +65,35 @@ void main() {
       price: rs('4000.00'),
       placedAt: now,
     );
-    expect(result, Right(order));
+    expect(result, Right<Failure, Order>(order));
     expect(saved.cash, Portfolio.initialCash - rs('16000.00'));
     expect(saved.holdings['TCS']!.quantity, 4);
     expect(saved.orders, [order]);
   });
 
   test('fails for a stock the market does not list', () async {
-    expect(await useCase(buy(1, 'NOPE')), const Left(UnknownStockFailure('NOPE')));
+    expect(await useCase(buy(1, 'NOPE')), const Left<Failure, Order>(UnknownStockFailure('NOPE')));
     verifyNever(() => portfolioRepository.save(any()));
   });
 
   test('refuses orders while the feed is paused', () async {
     when(() => marketRepository.feedStatus).thenReturn(const FeedStatus(isRunning: false, stockCount: 15));
 
-    expect(await useCase(buy(1)), const Left(FeedUnavailable()));
+    expect(await useCase(buy(1)), const Left<Failure, Order>(FeedUnavailable()));
     verifyNever(() => portfolioRepository.save(any()));
   });
 
   test('returns the rule an order breaks', () async {
     final result = await useCase(const PlaceMarketOrderParam(symbol: 'TCS', side: OrderSide.sell, quantity: 1));
 
-    expect(result, const Left(InsufficientHoldings(symbol: 'TCS', requested: 1, held: 0)));
+    expect(result, const Left<Failure, Order>(InsufficientHoldings(symbol: 'TCS', requested: 1, held: 0)));
     verifyNever(() => portfolioRepository.save(any()));
   });
 
   test('does not place an order that could not be saved', () async {
     when(() => portfolioRepository.save(any())).thenAnswer((_) async => const Left(StorageFailure()));
 
-    expect(await useCase(buy(1)), const Left(OrderNotSaved()));
+    expect(await useCase(buy(1)), const Left<Failure, Order>(OrderNotSaved()));
     expect(saved, Portfolio.initial());
   });
 
@@ -102,7 +102,7 @@ void main() {
 
     expect(
       await useCase(buy(1)),
-      const Left(GenericFailure('Something went wrong. The order was not placed.')),
+      const Left<Failure, Order>(GenericFailure('Something went wrong. The order was not placed.')),
     );
   });
 
@@ -114,7 +114,7 @@ void main() {
     expect(results.where((result) => result.isRight()), hasLength(2));
     expect(
       results.where((result) => result.isLeft()).single,
-      Left(InsufficientFunds(orderValue: rs('400000.00'), available: rs('200000.00'))),
+      Left<Failure, Order>(InsufficientFunds(orderValue: rs('400000.00'), available: rs('200000.00'))),
     );
     expect(saved.holdings['TCS']!.quantity, 200);
     expect(saved.cash, rs('200000.00'));
