@@ -1,0 +1,179 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+import 'package:trading_app/app/app_scope.dart';
+import 'package:trading_app/core/money/money_format.dart';
+import 'package:trading_app/core/theme/numeric_text.dart';
+import 'package:trading_app/features/market/data/mock_market_feed.dart';
+import 'package:trading_app/features/trading/domain/portfolio.dart';
+
+Future<void> showFeedSettingsSheet(BuildContext context) => showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => const FeedSettingsSheet(),
+    );
+
+/// Debug controls for the simulated market: pause/resume, tick rate (with
+/// a measured rate to prove it), the performance overlay, and an account
+/// reset.
+class FeedSettingsSheet extends StatefulWidget {
+  const FeedSettingsSheet({super.key});
+
+  static const List<double> rates = [0.5, 1, 2, 5, 10, 20, 50];
+
+  @override
+  State<FeedSettingsSheet> createState() => _FeedSettingsSheetState();
+}
+
+class _FeedSettingsSheetState extends State<FeedSettingsSheet> {
+  Timer? _sampler;
+  int _lastCount = 0;
+  int _measuredPerSecond = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_sampler != null) return;
+    final quotes = AppScope.of(context).quotes;
+    _lastCount = quotes.ticksReceived;
+    _sampler = Timer.periodic(const Duration(seconds: 1), (_) {
+      final count = quotes.ticksReceived;
+      setState(() {
+        _measuredPerSecond = count - _lastCount;
+        _lastCount = count;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _sampler?.cancel();
+    super.dispose();
+  }
+
+  static String _formatRate(double rate) =>
+      rate == rate.roundToDouble() ? rate.toInt().toString() : rate.toString();
+
+  Future<void> _confirmReset() async {
+    final portfolio = AppScope.of(context).portfolio;
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Reset account?'),
+        content: Text(
+          'Your wallet goes back to ${MoneyFormat.format(Portfolio.initialCash)} and all '
+          'holdings and order history are cleared. Watchlists are kept.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Reset'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await portfolio.reset();
+      messenger.showSnackBar(const SnackBar(content: Text('Account reset')));
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text('Could not reset: $error')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final services = AppScope.of(context);
+    final feed = services.feed;
+    final mock = feed is MockMarketFeed ? feed : null;
+    final theme = Theme.of(context);
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Market feed (debug)', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 8),
+            ValueListenableBuilder<bool>(
+              valueListenable: feed.isRunning,
+              builder: (context, running, _) => SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Live prices'),
+                subtitle: const Text('Pause to simulate a stalled feed. Orders are blocked while paused.'),
+                value: running,
+                onChanged: (value) => value ? feed.start() : feed.stop(),
+              ),
+            ),
+            if (mock != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(child: Text('Tick rate per stock', style: theme.textTheme.titleSmall)),
+                  Text(
+                    'measured $_measuredPerSecond ticks/s',
+                    style: theme.textTheme.bodySmall.tabular.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final rate in FeedSettingsSheet.rates)
+                    ChoiceChip(
+                      label: Text('${_formatRate(rate)}/s'),
+                      selected: mock.ticksPerSecondPerStock == rate,
+                      onSelected: (_) => setState(() => mock.ticksPerSecondPerStock = rate),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${_formatRate(mock.ticksPerSecond)} ticks/s across all stocks. '
+                '5/s per stock (50/s overall) and above is the stress range.',
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+            ],
+            if (!kIsWeb) ...[
+              const SizedBox(height: 8),
+              ValueListenableBuilder<bool>(
+                valueListenable: services.settings.showPerformanceOverlay,
+                builder: (context, show, _) => SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Performance overlay'),
+                  subtitle: const Text('Frame timing graphs for checking jank under load'),
+                  value: show,
+                  onChanged: (value) => services.settings.showPerformanceOverlay.value = value,
+                ),
+              ),
+            ],
+            const Divider(height: 24),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.restart_alt),
+              title: const Text('Reset account'),
+              subtitle: Text(
+                'Wallet back to ${MoneyFormat.format(Portfolio.initialCash)}; clears holdings and orders',
+              ),
+              onTap: _confirmReset,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
