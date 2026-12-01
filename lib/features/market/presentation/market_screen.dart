@@ -14,7 +14,7 @@ import 'package:trading_app/features/market/presentation/widgets/flashing_price.
 import 'package:trading_app/features/market/presentation/widgets/market_index_strip.dart';
 import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
 
-/// Market overview: index cards, market breadth, today's top movers, then
+/// Market overview: index cards, today's top movers, then
 /// every instrument with its live price and day change.
 ///
 /// Each row has one clear hierarchy: a large neutral LTP (which flashes
@@ -38,7 +38,6 @@ class MarketScreen extends StatelessWidget {
           key: const PageStorageKey<String>('market-scroll'),
           slivers: [
             const SliverToBoxAdapter(child: SizedBox(height: 4)),
-            SliverToBoxAdapter(child: MarketBreadthCard(quotes: quotes)),
             SliverToBoxAdapter(child: TopMoversCard(quotes: quotes)),
             SliverToBoxAdapter(
               child: _SectionLabel(
@@ -202,92 +201,6 @@ class _Pill extends StatelessWidget {
   }
 }
 
-/// Advancers vs decliners as one proportional bar with a legend underneath.
-/// Recomputed once per price flush, not once per tick.
-class MarketBreadthCard extends StatelessWidget {
-  const MarketBreadthCard({super.key, required this.quotes});
-
-  final QuoteStore quotes;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = MarketColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          child: ValueListenableBuilder<int>(
-            valueListenable: quotes.revision,
-            builder: (context, _, _) {
-              var advancing = 0;
-              var declining = 0;
-              for (final symbol in quotes.symbols) {
-                final change = quotes.displayed(symbol).change;
-                if (change.isPositive) advancing++;
-                if (change.isNegative) declining++;
-              }
-              final unchanged = quotes.symbols.length - advancing - declining;
-              final legend = theme.textTheme.bodySmall.tabular.copyWith(fontWeight: FontWeight.w600);
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'MARKET BREADTH',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      letterSpacing: 0.8,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: SizedBox(
-                      height: 6,
-                      child: Row(
-                        children: [
-                          if (advancing > 0) Expanded(flex: advancing, child: ColoredBox(color: colors.gain)),
-                          if (unchanged > 0)
-                            Expanded(flex: unchanged, child: ColoredBox(color: theme.colorScheme.outlineVariant)),
-                          if (declining > 0) Expanded(flex: declining, child: ColoredBox(color: colors.loss)),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text('$advancing advancing', style: legend.copyWith(color: colors.gain)),
-                      ),
-                      Expanded(
-                        child: Text(
-                          '$unchanged unchanged',
-                          textAlign: TextAlign.center,
-                          style: legend.copyWith(color: colors.neutral),
-                        ),
-                      ),
-                      Expanded(
-                        child: Text(
-                          '$declining declining',
-                          textAlign: TextAlign.end,
-                          style: legend.copyWith(color: colors.loss),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Today's biggest gainers and losers by change %, side by side.
 /// Recomputed once per price flush; tapping one opens its ticket.
 class TopMoversCard extends StatelessWidget {
@@ -314,27 +227,35 @@ class TopMoversCard extends StatelessWidget {
                 });
               final gainers = all.where((q) => q.change.isPositive).take(count).toList();
               final losers = all.reversed.where((q) => q.change.isNegative).take(count).toList();
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _MoversColumn(
-                      title: 'TOP GAINERS',
-                      quotes: gainers,
-                      color: colors.gain,
-                      emptyText: 'No gainers yet',
+              // IntrinsicHeight + stretch lets the divider run the full height
+              // of the taller column.
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _MoversColumn(
+                        title: 'TOP GAINERS',
+                        quotes: gainers,
+                        color: colors.gain,
+                        emptyText: 'No gainers yet',
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 20),
-                  Expanded(
-                    child: _MoversColumn(
-                      title: 'TOP LOSERS',
-                      quotes: losers,
-                      color: colors.loss,
-                      emptyText: 'No losers yet',
+                    VerticalDivider(
+                      width: 33,
+                      thickness: 0.8,
+                      color: Theme.of(context).colorScheme.outlineVariant,
                     ),
-                  ),
-                ],
+                    Expanded(
+                      child: _MoversColumn(
+                        title: 'TOP LOSERS',
+                        quotes: losers,
+                        color: colors.loss,
+                        emptyText: 'No losers yet',
+                      ),
+                    ),
+                  ],
+                ),
               );
             },
           ),
