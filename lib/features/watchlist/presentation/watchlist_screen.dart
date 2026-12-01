@@ -11,6 +11,7 @@ import 'package:trading_app/features/market/presentation/widgets/quote_row.dart'
 import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
 import 'package:trading_app/features/watchlist/application/watchlist_controller.dart';
 import 'package:trading_app/features/watchlist/domain/watchlist.dart';
+import 'package:trading_app/features/watchlist/presentation/manage_watchlists_sheet.dart';
 import 'package:trading_app/features/watchlist/presentation/stock_picker_sheet.dart';
 import 'package:trading_app/features/watchlist/presentation/watchlist_dialogs.dart';
 
@@ -33,11 +34,7 @@ class WatchlistScreen extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Watchlist'),
-            actions: [
-              const FeedStatusButton(),
-              if (selected != null) _WatchlistMenu(controller: controller, watchlist: selected),
-              const SizedBox(width: 4),
-            ],
+            actions: const [FeedStatusButton(), SizedBox(width: 4)],
           ),
           body: SheetLayout(
             header: Column(
@@ -86,7 +83,8 @@ Future<void> _editStocks(
   if (selection != null) controller.setSymbols(watchlist.id, selection);
 }
 
-/// Underlined tabs, one per watchlist, plus a "new watchlist" button.
+/// Underlined tabs, one per watchlist, plus the "manage watchlists" button
+/// (create, rename, delete and reorder live in that sheet).
 class _WatchlistTabs extends StatelessWidget {
   const _WatchlistTabs({required this.controller});
 
@@ -119,10 +117,10 @@ class _WatchlistTabs extends StatelessWidget {
               ),
             ),
             IconButton(
-              key: const Key('new-watchlist'),
-              tooltip: 'New watchlist',
-              onPressed: () => createWatchlist(context, controller),
-              icon: const Icon(Icons.add, size: 22),
+              key: const Key('manage-watchlists'),
+              tooltip: 'Manage watchlists',
+              onPressed: () => manageWatchlists(context, controller),
+              icon: const Icon(Icons.edit_outlined, size: 21),
             ),
           ],
         ),
@@ -224,37 +222,6 @@ class _SearchAddBar extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-enum _MenuAction { rename, delete }
-
-class _WatchlistMenu extends StatelessWidget {
-  const _WatchlistMenu({required this.controller, required this.watchlist});
-
-  final WatchlistController controller;
-  final Watchlist watchlist;
-
-  @override
-  Widget build(BuildContext context) {
-    return PopupMenuButton<_MenuAction>(
-      key: const Key('watchlist-menu'),
-      tooltip: 'Watchlist options',
-      onSelected: (action) => switch (action) {
-        _MenuAction.rename => renameWatchlist(context, controller, watchlist),
-        _MenuAction.delete => deleteWatchlist(context, controller, watchlist),
-      },
-      itemBuilder: (_) => const [
-        PopupMenuItem(
-          value: _MenuAction.rename,
-          child: ListTile(leading: Icon(Icons.edit_outlined), title: Text('Rename')),
-        ),
-        PopupMenuItem(
-          value: _MenuAction.delete,
-          child: ListTile(leading: Icon(Icons.delete_outline), title: Text('Delete')),
-        ),
-      ],
     );
   }
 }

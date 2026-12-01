@@ -170,6 +170,19 @@ class WatchlistController extends ChangeNotifier {
     _replace(list.copyWith(symbols: symbols));
   }
 
+  /// Moves the watchlist at [oldIndex] so that it ends up at [newIndex]
+  /// (`onReorderItem` semantics), which is the order of the tabs. The
+  /// selected watchlist stays selected.
+  void reorderWatchlists(int oldIndex, int newIndex) {
+    if (oldIndex < 0 || oldIndex >= _watchlists.length) return;
+    final target = math.max(0, math.min(newIndex, _watchlists.length - 1));
+    if (target == oldIndex) return;
+    final lists = [..._watchlists];
+    final moved = lists.removeAt(oldIndex);
+    lists.insert(target, moved);
+    _apply(lists, selectedId: _selectedId);
+  }
+
   /// Completes once every queued save has been attempted.
   @visibleForTesting
   Future<void> flushPendingSaves() => _saves.run(() async {});

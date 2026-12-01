@@ -73,6 +73,31 @@ void main() {
     expect(controller.selected!.symbols, ['ITC', 'INFY', 'RELIANCE', 'HDFCBANK', 'TCS']);
   });
 
+  test('reorders the watchlists themselves and keeps the selection', () {
+    final controller = launch();
+    final mine = controller.watchlists[0];
+    final banks = controller.watchlists[1];
+    final tech = controller.create('Tech'); // selected: My, Banks, Tech
+
+    controller.reorderWatchlists(2, 0);
+    expect(controller.watchlists.map((w) => w.name), ['Tech', 'My Watchlist', 'Banks']);
+    expect(controller.selected!.id, tech.id);
+
+    controller.reorderWatchlists(0, 2);
+    expect(controller.watchlists.map((w) => w.id), [mine.id, banks.id, tech.id]);
+
+    controller.reorderWatchlists(5, 0); // out of range: ignored
+    expect(controller.watchlists.map((w) => w.id), [mine.id, banks.id, tech.id]);
+  });
+
+  test('watchlist order persists across restarts', () async {
+    final first = launch();
+    first.reorderWatchlists(1, 0);
+    await first.flushPendingSaves();
+
+    expect(launch().watchlists.map((w) => w.name), ['Banks', 'My Watchlist']);
+  });
+
   test('setSymbols keeps existing order, appends new and drops unticked', () {
     final controller = launch();
     final id = controller.selected!.id;

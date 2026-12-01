@@ -90,9 +90,11 @@ void main() {
     expect(find.text('Add stocks'), findsWidgets);
   });
 
-  testWidgets('creates a watchlist through the dialog, validating the name', (tester) async {
+  testWidgets('creates a watchlist from the manage sheet, validating the name', (tester) async {
     final app = await pumpTradingApp(tester);
 
+    await tester.tap(find.byKey(const Key('manage-watchlists')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('new-watchlist')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('watchlist-name-field')), 'banks');
@@ -106,6 +108,45 @@ void main() {
 
     expect(app.services.watchlists.selected!.name, 'Pharma');
     expect(find.byKey(const Key('empty-watchlist')), findsOneWidget);
+  });
+
+  testWidgets('manage sheet renames, reorders and deletes watchlists', (tester) async {
+    final app = await pumpTradingApp(tester);
+    final controller = app.services.watchlists;
+    final mine = controller.watchlists[0];
+    final banks = controller.watchlists[1];
+
+    await tester.tap(find.byKey(const Key('manage-watchlists')));
+    await tester.pumpAndSettle();
+
+    // Rename "Banks" (validated by the same dialog as create).
+    await tester.tap(find.byKey(ValueKey('rename-${banks.id}')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('watchlist-name-field')), 'Private Banks');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(controller.watchlists[1].name, 'Private Banks');
+    expect(find.text('Private Banks'), findsWidgets);
+
+    // Drag it above "My Watchlist" by its handle.
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(ValueKey('drag-${banks.id}'))),
+    );
+    await gesture.moveBy(const Offset(0, -20));
+    await tester.pump();
+    await gesture.moveBy(const Offset(0, -80));
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(controller.watchlists.map((w) => w.id), [banks.id, mine.id]);
+
+    // Delete "My Watchlist" after confirming.
+    await tester.tap(find.byKey(ValueKey('delete-${mine.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(controller.watchlists.map((w) => w.id), [banks.id]);
+    expect(controller.selected!.id, banks.id);
   });
 
   testWidgets('tapping a row opens the ticket pre-filled with that stock', (tester) async {

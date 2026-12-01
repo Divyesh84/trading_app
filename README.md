@@ -2,7 +2,7 @@
 
 A simulated equity trading app for 10 NSE stocks with:
 
-1. **Watchlists**: multiple named lists, add via picker, drag to reorder, swipe to remove (with undo), persisted.
+1. **Watchlists**: multiple named lists (create, rename, delete and reorder them from the Manage watchlists sheet), add stocks via a searchable picker, long-press to reorder stocks, swipe to remove (with undo), all persisted.
 2. **Live prices**: a market overview driven by a mock feed, with green/red flashes and a configurable tick rate.
 3. **Buy/Sell ticket**: market orders against an in-memory wallet, with live LTP, live order value and inline validation.
 4. **Holdings**: live P&L per position and in aggregate, sortable, with exact totals.
