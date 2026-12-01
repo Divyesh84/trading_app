@@ -1,6 +1,6 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/app/app_scope.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
 import 'package:trading_app/core/shared/widgets/empty_state.dart';
 import 'package:trading_app/core/shared/widgets/sheet_layout.dart';
@@ -10,8 +10,9 @@ import 'package:trading_app/features/market/presentation/widgets/market_index_st
 import 'package:trading_app/features/market/presentation/widgets/quote_row.dart';
 import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
 import 'package:trading_app/features/trading/presentation/widgets/trade_fab.dart';
-import 'package:trading_app/features/watchlist/application/watchlist_controller.dart';
-import 'package:trading_app/features/watchlist/domain/watchlist.dart';
+import 'package:trading_app/features/watchlist/domain/entities/watchlist.dart';
+import 'package:trading_app/features/watchlist/domain/entities/watchlist_collection.dart';
+import 'package:trading_app/features/watchlist/presentation/bloc/watchlist_bloc.dart';
 import 'package:trading_app/features/watchlist/presentation/manage_watchlists_sheet.dart';
 import 'package:trading_app/features/watchlist/presentation/stock_picker_sheet.dart';
 import 'package:trading_app/features/watchlist/presentation/watchlist_dialogs.dart';
@@ -21,17 +22,19 @@ import 'package:trading_app/features/watchlist/presentation/watchlist_dialogs.da
 ///
 /// This screen rebuilds when the *lists* change (add, remove, reorder...),
 /// never on price ticks; each row's price cells listen to their own quote.
+/// A change that can't be made is shown as a snackbar.
 class WatchlistScreen extends StatelessWidget {
   const WatchlistScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final services = AppScope.of(context);
-    final controller = services.watchlists;
-    return ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) {
-        final selected = controller.selected;
+    return BlocConsumer<WatchlistBloc, WatchlistState>(
+      listenWhen: (previous, current) => current.failure != null && current.failure != previous.failure,
+      listener: (context, state) => ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(state.failure!.message))),
+      builder: (context, state) {
+        final selected = state.watchlists.selected;
         return Scaffold(
           appBar: AppBar(
             title: const Text('Watchlist'),
@@ -42,14 +45,14 @@ class WatchlistScreen extends StatelessWidget {
             header: Column(
               children: [
                 const MarketIndexStrip(),
-                _WatchlistTabs(controller: controller),
+                _WatchlistTabs(watchlists: state.watchlists),
               ],
             ),
             floating: selected == null
                 ? null
                 : _SearchAddBar(
                     count: selected.symbols.length,
-                    onTap: () => _editStocks(context, controller, selected),
+                    onTap: () => _editStocks(context, selected),
                   ),
             child: switch (selected) {
               null => EmptyState(
@@ -57,7 +60,7 @@ class WatchlistScreen extends StatelessWidget {
                   title: 'No watchlists',
                   message: 'Create a watchlist to track stocks you care about.',
                   actionLabel: 'Create watchlist',
-                  onAction: () => createWatchlist(context, controller),
+                  onAction: () => createWatchlist(context),
                 ),
               Watchlist watchlist when watchlist.isEmpty => EmptyState(
                   key: const Key('empty-watchlist'),
@@ -65,9 +68,9 @@ class WatchlistScreen extends StatelessWidget {
                   title: '"${watchlist.name}" is empty',
                   message: 'Search and add stocks to see their live prices here.',
                   actionLabel: 'Add stocks',
-                  onAction: () => _editStocks(context, controller, watchlist),
+                  onAction: () => _editStocks(context, watchlist),
                 ),
-              Watchlist watchlist => _WatchlistBody(controller: controller, watchlist: watchlist),
+              Watchlist watchlist => _WatchlistBody(watchlist: watchlist),
             },
           ),
         );
@@ -76,26 +79,23 @@ class WatchlistScreen extends StatelessWidget {
   }
 }
 
-Future<void> _editStocks(
-  BuildContext context,
-  WatchlistController controller,
-  Watchlist watchlist,
-) async {
+Future<void> _editStocks(BuildContext context, Watchlist watchlist) async {
+  final watchlists = context.read<WatchlistBloc>();
   final selection = await showStockPicker(context, watchlist);
-  if (selection != null) controller.setSymbols(watchlist.id, selection);
+  if (selection != null) watchlists.add(UpdateWatchlistStocksEvent(watchlist.id, selection));
 }
 
 /// Underlined tabs, one per watchlist, plus the "manage watchlists" button
 /// (create, rename, delete and reorder live in that sheet).
 class _WatchlistTabs extends StatelessWidget {
-  const _WatchlistTabs({required this.controller});
+  const _WatchlistTabs({required this.watchlists});
 
-  final WatchlistController controller;
+  final WatchlistCollection watchlists;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final selectedId = controller.selected?.id;
+    final selectedId = watchlists.selectedId;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: SizedBox(
@@ -107,13 +107,13 @@ class _WatchlistTabs extends StatelessWidget {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 children: [
-                  for (final list in controller.watchlists)
+                  for (final list in watchlists.watchlists)
                     _Tab(
                       key: ValueKey('tab-${list.id}'),
                       name: list.name,
                       count: list.symbols.length,
                       selected: list.id == selectedId,
-                      onTap: () => controller.select(list.id),
+                      onTap: () => context.read<WatchlistBloc>().add(SelectWatchlistEvent(list.id)),
                     ),
                 ],
               ),
@@ -129,7 +129,7 @@ class _WatchlistTabs extends StatelessWidget {
                   child: InkWell(
                     key: const Key('manage-watchlists'),
                     customBorder: const CircleBorder(),
-                    onTap: () => manageWatchlists(context, controller),
+                    onTap: () => manageWatchlists(context),
                     child: SizedBox.square(
                       dimension: 38,
                       child: Icon(Icons.edit_outlined, size: 19, color: theme.colorScheme.primary),
@@ -243,14 +243,15 @@ class _SearchAddBar extends StatelessWidget {
 }
 
 class _WatchlistBody extends StatelessWidget {
-  const _WatchlistBody({required this.controller, required this.watchlist});
+  const _WatchlistBody({required this.watchlist});
 
-  final WatchlistController controller;
   final Watchlist watchlist;
 
   void _remove(BuildContext context, String symbol, int index) {
+    // Captured now: the row's context is gone by the time Undo is tapped.
+    final watchlists = context.read<WatchlistBloc>();
     final messenger = ScaffoldMessenger.of(context);
-    controller.removeSymbol(watchlist.id, symbol);
+    watchlists.add(RemoveStockFromWatchlistEvent(watchlist.id, symbol));
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -260,7 +261,7 @@ class _WatchlistBody extends StatelessWidget {
           duration: const Duration(seconds: 4),
           action: SnackBarAction(
             label: 'Undo',
-            onPressed: () => controller.insertSymbol(watchlist.id, symbol, index),
+            onPressed: () => watchlists.add(AddStockToWatchlistEvent(watchlist.id, symbol, index: index)),
           ),
         ),
       );
@@ -274,8 +275,9 @@ class _WatchlistBody extends StatelessWidget {
       buildDefaultDragHandles: false,
       padding: const EdgeInsets.only(bottom: TradeFab.clearance),
       itemCount: watchlist.symbols.length,
-      onReorderItem: (oldIndex, newIndex) =>
-          controller.reorder(watchlist.id, oldIndex, newIndex),
+      onReorderItem: (oldIndex, newIndex) => context
+          .read<WatchlistBloc>()
+          .add(ReorderWatchlistStocksEvent(watchlist.id, oldIndex, newIndex)),
       footer: Padding(
         padding: const EdgeInsets.all(16),
         child: Text(

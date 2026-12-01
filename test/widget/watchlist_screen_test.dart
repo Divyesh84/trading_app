@@ -22,11 +22,11 @@ void main() {
 
   testWidgets('after a reorder every row still shows its own stock\'s price', (tester) async {
     final app = await pumpTradingApp(tester);
-    final watchlist = app.services.watchlists.selected!;
+    final watchlist = app.watchlists.selected!;
 
     // RELIANCE, TCS, INFY, HDFCBANK, ITC  →  TCS, INFY, RELIANCE, HDFCBANK, ITC
-    app.services.watchlists.reorder(watchlist.id, 0, 2);
-    await tester.pump();
+    app.watchlists.reorder(watchlist.id, 0, 2);
+    await tester.pumpAndSettle();
 
     app.feed.pushPrice('RELIANCE', '1510.00');
     app.feed.pushPrice('TCS', '3200.00');
@@ -46,13 +46,13 @@ void main() {
   testWidgets('a removed stock disappears and stays gone after restart', (tester) async {
     final storage = InMemoryKeyValueStore();
     final app = await pumpTradingApp(tester, storage: storage);
-    final watchlist = app.services.watchlists.selected!;
+    final watchlist = app.watchlists.selected!;
 
     await tester.drag(find.text('INFY'), const Offset(-600, 0));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('ltp-INFY')), findsNothing);
-    expect(app.services.watchlists.selected!.contains('INFY'), isFalse);
+    expect(app.watchlists.selected!.contains('INFY'), isFalse);
     expect(find.text('INFY removed from ${watchlist.name}'), findsOneWidget);
 
     // The undo SnackBar times out instead of persisting.
@@ -60,7 +60,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('INFY removed from ${watchlist.name}'), findsNothing);
 
-    await app.services.watchlists.flushPendingSaves();
+    await app.watchlists.flushPendingSaves();
     await pumpTradingApp(tester, storage: storage);
     expect(find.text('RELIANCE'), findsOneWidget);
     expect(find.text('INFY'), findsNothing);
@@ -83,8 +83,8 @@ void main() {
 
   testWidgets('an empty watchlist shows an empty state', (tester) async {
     final app = await pumpTradingApp(tester);
-    app.services.watchlists.create('Empty one');
-    await tester.pump();
+    app.watchlists.create('Empty one');
+    await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('empty-watchlist')), findsOneWidget);
     expect(find.text('Add stocks'), findsWidgets);
@@ -106,13 +106,13 @@ void main() {
     await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();
 
-    expect(app.services.watchlists.selected!.name, 'Pharma');
+    expect(app.watchlists.selected!.name, 'Pharma');
     expect(find.byKey(const Key('empty-watchlist')), findsOneWidget);
   });
 
   testWidgets('manage sheet renames, reorders and deletes watchlists', (tester) async {
     final app = await pumpTradingApp(tester);
-    final controller = app.services.watchlists;
+    final controller = app.watchlists;
     final mine = controller.watchlists[0];
     final banks = controller.watchlists[1];
 
@@ -166,13 +166,13 @@ void main() {
   testWidgets('saved watchlists are restored after restart', (tester) async {
     final storage = InMemoryKeyValueStore();
     final app = await pumpTradingApp(tester, storage: storage);
-    final list = app.services.watchlists.create('Infra');
-    app.services.watchlists.setSymbols(list.id, {'LT', 'BHARTIARTL'});
-    await app.services.watchlists.flushPendingSaves();
+    final list = app.watchlists.create('Infra');
+    app.watchlists.setSymbols(list.id, {'LT', 'BHARTIARTL'});
+    await app.watchlists.flushPendingSaves();
 
     final restarted = await pumpTradingApp(tester, storage: storage);
 
-    expect(restarted.services.watchlists.selected!.name, 'Infra');
+    expect(restarted.watchlists.selected!.name, 'Infra');
     expect(find.text('LT'), findsOneWidget);
     expect(find.text('BHARTIARTL'), findsOneWidget);
   });

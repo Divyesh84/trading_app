@@ -17,8 +17,6 @@ import 'package:trading_app/features/trading/data/portfolio_repository.dart';
 import 'package:trading_app/features/trading/domain/holding.dart';
 import 'package:trading_app/features/trading/domain/order.dart';
 import 'package:trading_app/features/trading/domain/order_rejection.dart';
-import 'package:trading_app/features/watchlist/application/watchlist_controller.dart';
-import 'package:trading_app/features/watchlist/data/watchlist_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -149,27 +147,6 @@ void main() {
     expect(PortfolioRepository(store).load(), isNull);
     await Future<void>.delayed(Duration.zero);
     expect(store.snapshot['${PortfolioRepository.storageKey}.corrupt'], '{not json');
-  });
-
-  test('WatchlistController edge cases', () {
-    final controller = WatchlistController(repository: WatchlistRepository(InMemoryKeyValueStore()))..load();
-    final mine = controller.watchlists[0];
-    final banks = controller.watchlists[1];
-
-    expect(
-      () => controller.rename(mine.id, 'banks'),
-      throwsA(isA<WatchlistException>().having((e) => e.toString(), 'toString', contains('already'))),
-    );
-
-    // Deleting a list that isn't open keeps the current selection.
-    controller.delete(banks.id);
-    expect(controller.selected!.id, mine.id);
-
-    controller.addSymbol(mine.id, 'SBIN');
-    controller.addSymbol(mine.id, 'SBIN'); // already there: ignored
-    controller.addSymbol(mine.id, 'NOPE'); // unknown: ignored
-    expect(controller.selected!.symbols.last, 'SBIN');
-    expect(controller.selected!.symbols.where((s) => s == 'SBIN'), hasLength(1));
   });
 
   test('default tick rate is 2 per stock without a --dart-define', () {

@@ -8,6 +8,14 @@ import 'package:trading_app/core/injector/injector_instance.dart';
 import 'package:trading_app/core/shared/entities/money.dart';
 import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
+import 'package:trading_app/features/watchlist/data/repositories/watchlist_repository_impl.dart';
+import 'package:trading_app/features/watchlist/domain/entities/watchlist.dart';
+import 'package:trading_app/features/watchlist/domain/entities/watchlist_collection.dart';
+import 'package:trading_app/features/watchlist/domain/repositories/watchlist_repository.dart';
+import 'package:trading_app/features/watchlist/domain/usecases/create_watchlist.dart';
+import 'package:trading_app/features/watchlist/domain/usecases/delete_watchlist.dart';
+import 'package:trading_app/features/watchlist/domain/usecases/reorder_watchlist_stocks.dart';
+import 'package:trading_app/features/watchlist/domain/usecases/update_watchlist_stocks.dart';
 
 import 'manual_market_feed.dart';
 
@@ -18,6 +26,40 @@ class TestApp {
   final AppServices services;
   final ManualMarketFeed feed;
   final InMemoryKeyValueStore storage;
+  final TestWatchlists watchlists = const TestWatchlists();
+}
+
+/// Reads and changes the watchlists the way the app does (through its use
+/// cases), for tests that set up state without tapping through the UI.
+///
+/// A change made here reaches the screen through the watchlist bloc's
+/// stream, one async step later: pump twice (or `pumpAndSettle`) before
+/// checking the screen.
+class TestWatchlists {
+  const TestWatchlists();
+
+  WatchlistCollection get _current => getIt<WatchlistRepository>().watchlists;
+
+  List<Watchlist> get watchlists => _current.watchlists;
+
+  Watchlist? get selected => _current.selected;
+
+  bool get canCreate => _current.canCreate;
+
+  Watchlist create(String name) => getIt<CreateWatchlist>()(CreateWatchlistParam(name))
+      .getOrElse(() => throw StateError('Could not create a watchlist called "$name"'));
+
+  void delete(String id) => getIt<DeleteWatchlist>()(DeleteWatchlistParam(id));
+
+  void reorder(String id, int oldIndex, int newIndex) =>
+      getIt<ReorderWatchlistStocks>()(ReorderWatchlistStocksParam(id, oldIndex, newIndex));
+
+  void setSymbols(String id, Set<String> symbols) =>
+      getIt<UpdateWatchlistStocks>()(UpdateWatchlistStocksParam(id, symbols));
+
+  /// Completes once every queued save has reached storage.
+  Future<void> flushPendingSaves() =>
+      (getIt<WatchlistRepository>() as WatchlistRepositoryImpl).flushPendingSaves();
 }
 
 /// Pumps the whole app in a phone-sized window (430×932 logical pixels

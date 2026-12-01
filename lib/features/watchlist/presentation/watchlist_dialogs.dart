@@ -1,15 +1,18 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/features/watchlist/application/watchlist_controller.dart';
-import 'package:trading_app/features/watchlist/domain/watchlist.dart';
+import 'package:trading_app/features/watchlist/domain/entities/watchlist.dart';
+import 'package:trading_app/features/watchlist/domain/entities/watchlist_collection.dart';
+import 'package:trading_app/features/watchlist/domain/failures/watchlist_failure.dart';
+import 'package:trading_app/features/watchlist/presentation/bloc/watchlist_bloc.dart';
 
-/// Asks for a new watchlist name and creates it.
-Future<void> createWatchlist(BuildContext context, WatchlistController controller) async {
-  if (!controller.canCreate) {
+/// Asks for a new watchlist name and creates it. The name is checked as
+/// it's typed, with the same rules the create use case enforces.
+Future<void> createWatchlist(BuildContext context) async {
+  final watchlists = context.read<WatchlistBloc>();
+  if (!watchlists.state.watchlists.canCreate) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('You can have at most ${WatchlistController.maxWatchlists} watchlists'),
-      ),
+      SnackBar(content: Text(const WatchlistLimitReached(WatchlistCollection.maxWatchlists).message)),
     );
     return;
   }
@@ -18,34 +21,28 @@ Future<void> createWatchlist(BuildContext context, WatchlistController controlle
     builder: (_) => _NameDialog(
       title: 'New watchlist',
       confirmLabel: 'Create',
-      validate: controller.validateName,
+      validate: (value) => watchlists.state.watchlists.validateName(value)?.message,
     ),
   );
-  if (name != null) controller.create(name);
+  if (name != null) watchlists.add(CreateWatchlistEvent(name));
 }
 
-Future<void> renameWatchlist(
-  BuildContext context,
-  WatchlistController controller,
-  Watchlist watchlist,
-) async {
+Future<void> renameWatchlist(BuildContext context, Watchlist watchlist) async {
+  final watchlists = context.read<WatchlistBloc>();
   final name = await showDialog<String>(
     context: context,
     builder: (_) => _NameDialog(
       title: 'Rename watchlist',
       confirmLabel: 'Save',
       initialName: watchlist.name,
-      validate: (value) => controller.validateName(value, excludingId: watchlist.id),
+      validate: (value) => watchlists.state.watchlists.validateName(value, excludingId: watchlist.id)?.message,
     ),
   );
-  if (name != null) controller.rename(watchlist.id, name);
+  if (name != null) watchlists.add(RenameWatchlistEvent(watchlist.id, name));
 }
 
-Future<void> deleteWatchlist(
-  BuildContext context,
-  WatchlistController controller,
-  Watchlist watchlist,
-) async {
+Future<void> deleteWatchlist(BuildContext context, Watchlist watchlist) async {
+  final watchlists = context.read<WatchlistBloc>();
   final count = watchlist.symbols.length;
   final confirmed = await showDialog<bool>(
     context: context,
@@ -73,7 +70,7 @@ Future<void> deleteWatchlist(
       ],
     ),
   );
-  if (confirmed ?? false) controller.delete(watchlist.id);
+  if (confirmed ?? false) watchlists.add(DeleteWatchlistEvent(watchlist.id));
 }
 
 class _NameDialog extends StatefulWidget {
@@ -120,7 +117,7 @@ class _NameDialogState extends State<_NameDialog> {
         key: const Key('watchlist-name-field'),
         controller: _name,
         autofocus: true,
-        maxLength: WatchlistController.maxNameLength,
+        maxLength: WatchlistCollection.maxNameLength,
         textCapitalization: TextCapitalization.words,
         textInputAction: TextInputAction.done,
         decoration: InputDecoration(labelText: 'Name', errorText: _error),

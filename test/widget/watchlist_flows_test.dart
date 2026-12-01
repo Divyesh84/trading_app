@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/features/watchlist/application/watchlist_controller.dart';
+import 'package:trading_app/features/watchlist/domain/entities/watchlist_collection.dart';
 import 'package:trading_app/features/watchlist/presentation/manage_watchlists_sheet.dart';
 import 'package:trading_app/features/watchlist/presentation/watchlist_dialogs.dart';
 import 'package:trading_app/features/watchlist/presentation/watchlist_screen.dart';
@@ -23,7 +23,7 @@ Future<void> togglePick(WidgetTester tester, String symbol) async {
 void main() {
   testWidgets('search & add: tick, untick, search and save', (tester) async {
     final app = await pumpTradingApp(tester);
-    final controller = app.services.watchlists;
+    final controller = app.watchlists;
     final id = controller.selected!.id;
 
     await tester.tap(find.byKey(const Key('search-add')));
@@ -58,8 +58,8 @@ void main() {
 
   testWidgets('an empty watchlist is filled from its empty state', (tester) async {
     final app = await pumpTradingApp(tester);
-    app.services.watchlists.create('Fresh');
-    await tester.pump();
+    app.watchlists.create('Fresh');
+    await tester.pumpAndSettle();
 
     await tester.tap(
       find.descendant(of: find.byKey(const Key('empty-watchlist')), matching: find.text('Add stocks')).first,
@@ -71,7 +71,7 @@ void main() {
     await tester.tap(find.byKey(const Key('picker-save')));
     await tester.pumpAndSettle();
 
-    expect(app.services.watchlists.selected!.symbols, ['LT']);
+    expect(app.watchlists.selected!.symbols, ['LT']);
     expect(find.byKey(const ValueKey('row-LT')), findsOneWidget);
   });
 
@@ -80,11 +80,11 @@ void main() {
 
     await tester.drag(find.text('INFY'), const Offset(-600, 0));
     await tester.pumpAndSettle();
-    expect(app.services.watchlists.selected!.contains('INFY'), isFalse);
+    expect(app.watchlists.selected!.contains('INFY'), isFalse);
 
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
-    expect(app.services.watchlists.selected!.symbols, ['RELIANCE', 'TCS', 'INFY', 'HDFCBANK', 'ITC']);
+    expect(app.watchlists.selected!.symbols, ['RELIANCE', 'TCS', 'INFY', 'HDFCBANK', 'ITC']);
   });
 
   testWidgets('long-press and drag reorders the stocks', (tester) async {
@@ -101,18 +101,18 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
 
-    final symbols = app.services.watchlists.selected!.symbols;
+    final symbols = app.watchlists.selected!.symbols;
     expect(symbols.first, isNot('RELIANCE'));
     expect(symbols.toSet(), {'RELIANCE', 'TCS', 'INFY', 'HDFCBANK', 'ITC'});
   });
 
   testWidgets('with every watchlist deleted, a new one is created from the empty state', (tester) async {
     final app = await pumpTradingApp(tester);
-    final controller = app.services.watchlists;
+    final controller = app.watchlists;
     for (final list in [...controller.watchlists]) {
       controller.delete(list.id);
     }
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.text('No watchlists'), findsOneWidget);
     expect(find.byKey(const Key('search-add')), findsNothing);
@@ -137,7 +137,7 @@ void main() {
 
   testWidgets('rename and delete can be cancelled; tapping a list opens it', (tester) async {
     final app = await pumpTradingApp(tester);
-    final controller = app.services.watchlists;
+    final controller = app.watchlists;
     final banks = controller.watchlists[1];
 
     await tester.tap(find.byKey(const Key('manage-watchlists')));
@@ -167,17 +167,17 @@ void main() {
 
   testWidgets('creating past the limit explains why instead of asking for a name', (tester) async {
     final app = await pumpTradingApp(tester);
-    final controller = app.services.watchlists;
-    for (var i = controller.watchlists.length; i < WatchlistController.maxWatchlists; i++) {
+    final controller = app.watchlists;
+    for (var i = controller.watchlists.length; i < WatchlistCollection.maxWatchlists; i++) {
       controller.create('List $i');
     }
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(controller.canCreate, isFalse);
 
-    await createWatchlist(tester.element(find.byType(WatchlistScreen)), controller);
+    await createWatchlist(tester.element(find.byType(WatchlistScreen)));
     await tester.pump();
 
-    expect(find.text('You can have at most ${WatchlistController.maxWatchlists} watchlists'), findsOneWidget);
+    expect(find.text('You can have at most ${WatchlistCollection.maxWatchlists} watchlists'), findsOneWidget);
     expect(find.text('New watchlist'), findsNothing);
   });
 }

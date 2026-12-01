@@ -1,6 +1,7 @@
 import 'package:trading_app/app/app_services.dart';
 import 'package:trading_app/core/injector/injector_instance.dart';
 import 'package:trading_app/core/services/database/key_value_store.dart';
+import 'package:trading_app/core/utils/id_generator.dart';
 import 'package:trading_app/features/market/data/datasource/market_feed_datasource.dart';
 import 'package:trading_app/features/market/data/datasource/mock_market_feed_datasource.dart';
 import 'package:trading_app/features/market/data/repositories/market_repository_impl.dart';
@@ -18,8 +19,22 @@ import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.
 import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
 import 'package:trading_app/features/trading/application/portfolio_controller.dart';
 import 'package:trading_app/features/trading/data/portfolio_repository.dart';
-import 'package:trading_app/features/watchlist/application/watchlist_controller.dart';
-import 'package:trading_app/features/watchlist/data/watchlist_repository.dart';
+import 'package:trading_app/features/watchlist/data/datasource/watchlist_local_datasource.dart';
+import 'package:trading_app/features/watchlist/data/datasource/watchlist_local_datasource_impl.dart';
+import 'package:trading_app/features/watchlist/data/repositories/watchlist_repository_impl.dart';
+import 'package:trading_app/features/watchlist/domain/repositories/watchlist_repository.dart';
+import 'package:trading_app/features/watchlist/domain/usecases/add_stock_to_watchlist.dart';
+import 'package:trading_app/features/watchlist/domain/usecases/create_watchlist.dart';
+import 'package:trading_app/features/watchlist/domain/usecases/delete_watchlist.dart';
+import 'package:trading_app/features/watchlist/domain/usecases/get_watchlists.dart';
+import 'package:trading_app/features/watchlist/domain/usecases/remove_stock_from_watchlist.dart';
+import 'package:trading_app/features/watchlist/domain/usecases/rename_watchlist.dart';
+import 'package:trading_app/features/watchlist/domain/usecases/reorder_watchlist_stocks.dart';
+import 'package:trading_app/features/watchlist/domain/usecases/reorder_watchlists.dart';
+import 'package:trading_app/features/watchlist/domain/usecases/select_watchlist.dart';
+import 'package:trading_app/features/watchlist/domain/usecases/update_watchlist_stocks.dart';
+import 'package:trading_app/features/watchlist/domain/usecases/watch_watchlists.dart';
+import 'package:trading_app/features/watchlist/presentation/bloc/watchlist_bloc.dart';
 
 /// Registers every dependency with [getIt], in dependency order, and starts
 /// the market feed. This is the only place that knows which concrete class
@@ -43,10 +58,17 @@ void configureDependencies({
         ticksPerSecondPerStock: FeedDefaults.ticksPerSecondPerStock,
       );
   final marketRepository = MarketRepositoryImpl(dataSource: marketFeed, scheduler: flushScheduler);
+  final idGenerator = IdGenerator();
+  final watchlistDataSource = WatchlistLocalDataSourceImpl(store: storage);
+  final watchlistRepository = WatchlistRepositoryImpl(
+    localDataSource: watchlistDataSource,
+    idGenerator: idGenerator,
+  );
 
   getIt
     // Core
     ..registerSingleton<KeyValueStore>(storage)
+    ..registerSingleton<IdGenerator>(idGenerator)
 
     // Market
     ..registerSingleton<MarketFeedDataSource>(marketFeed, dispose: (source) => source.dispose())
@@ -74,8 +96,37 @@ void configureDependencies({
     )
 
     // Watchlist
-    ..registerSingleton<WatchlistRepository>(WatchlistRepository(getIt()))
-    ..registerSingleton<WatchlistController>(WatchlistController(repository: getIt())..load())
+    ..registerSingleton<WatchlistLocalDataSource>(watchlistDataSource)
+    ..registerSingleton<WatchlistRepository>(
+      watchlistRepository,
+      dispose: (_) => watchlistRepository.dispose(),
+    )
+    ..registerLazySingleton(() => GetWatchlists(watchlistRepository: getIt()))
+    ..registerLazySingleton(() => WatchWatchlists(watchlistRepository: getIt()))
+    ..registerLazySingleton(() => CreateWatchlist(watchlistRepository: getIt(), idGenerator: getIt()))
+    ..registerLazySingleton(() => RenameWatchlist(watchlistRepository: getIt()))
+    ..registerLazySingleton(() => DeleteWatchlist(watchlistRepository: getIt()))
+    ..registerLazySingleton(() => SelectWatchlist(watchlistRepository: getIt()))
+    ..registerLazySingleton(() => ReorderWatchlists(watchlistRepository: getIt()))
+    ..registerLazySingleton(() => UpdateWatchlistStocks(watchlistRepository: getIt()))
+    ..registerLazySingleton(() => AddStockToWatchlist(watchlistRepository: getIt()))
+    ..registerLazySingleton(() => RemoveStockFromWatchlist(watchlistRepository: getIt()))
+    ..registerLazySingleton(() => ReorderWatchlistStocks(watchlistRepository: getIt()))
+    ..registerFactory(
+      () => WatchlistBloc(
+        getWatchlists: getIt(),
+        watchWatchlists: getIt(),
+        createWatchlist: getIt(),
+        renameWatchlist: getIt(),
+        deleteWatchlist: getIt(),
+        selectWatchlist: getIt(),
+        reorderWatchlists: getIt(),
+        updateWatchlistStocks: getIt(),
+        addStockToWatchlist: getIt(),
+        removeStockFromWatchlist: getIt(),
+        reorderWatchlistStocks: getIt(),
+      ),
+    )
 
     // Portfolio
     ..registerSingleton<PortfolioRepository>(PortfolioRepository(getIt()))
@@ -85,7 +136,7 @@ void configureDependencies({
 
     // What the screens still read through AppScope (until each remaining
     // feature moves to its own bloc).
-    ..registerSingleton<AppServices>(AppServices(watchlists: getIt(), portfolio: getIt()));
+    ..registerSingleton<AppServices>(AppServices(portfolio: getIt()));
 
   marketFeed.start();
 }

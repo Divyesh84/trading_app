@@ -12,7 +12,8 @@ import 'package:trading_app/features/market/domain/repositories/market_repositor
 import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
 import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
 import 'package:trading_app/features/trading/application/portfolio_controller.dart';
-import 'package:trading_app/features/watchlist/application/watchlist_controller.dart';
+import 'package:trading_app/features/watchlist/domain/repositories/watchlist_repository.dart';
+import 'package:trading_app/features/watchlist/presentation/bloc/watchlist_bloc.dart';
 
 import '../../support/manual_market_feed.dart';
 
@@ -31,10 +32,8 @@ void main() {
     expect(getIt<KeyValueStore>(), same(storage));
     expect(getIt<MarketFeedDataSource>(), same(feed));
     expect(getIt<MarketRepository>().feedStatus.isRunning, isTrue, reason: 'the feed is started');
-    final services = getIt<AppServices>();
-    expect(services.watchlists, same(getIt<WatchlistController>()));
-    expect(services.portfolio, same(getIt<PortfolioController>()));
-    expect(services.watchlists.watchlists, isNotEmpty, reason: 'watchlists are loaded');
+    expect(getIt<AppServices>().portfolio, same(getIt<PortfolioController>()));
+    expect(getIt<WatchlistRepository>().watchlists.watchlists, isNotEmpty, reason: 'watchlists are loaded');
   });
 
   test('blocs are created fresh for each provider', () async {
@@ -44,6 +43,7 @@ void main() {
     final second = getIt<QuotesBloc>();
     expect(first, isNot(same(second)));
     expect(getIt<MarketFeedCubit>().state.isRunning, isTrue);
+    expect(getIt<WatchlistBloc>().state.watchlists.selected!.name, 'My Watchlist');
 
     await first.close();
     await second.close();

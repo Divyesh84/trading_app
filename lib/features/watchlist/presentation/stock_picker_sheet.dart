@@ -4,7 +4,7 @@ import 'package:trading_app/features/market/domain/entities/stock.dart';
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_builder.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_row.dart';
-import 'package:trading_app/features/watchlist/domain/watchlist.dart';
+import 'package:trading_app/features/watchlist/domain/entities/watchlist.dart';
 
 /// Search over all tradable stocks with the watchlist's members ticked.
 /// Returns the new selection, or null if dismissed.

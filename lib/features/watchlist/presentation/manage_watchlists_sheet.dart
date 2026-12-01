@@ -1,7 +1,9 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/features/watchlist/application/watchlist_controller.dart';
-import 'package:trading_app/features/watchlist/domain/watchlist.dart';
+import 'package:trading_app/features/watchlist/domain/entities/watchlist.dart';
+import 'package:trading_app/features/watchlist/domain/entities/watchlist_collection.dart';
+import 'package:trading_app/features/watchlist/presentation/bloc/watchlist_bloc.dart';
 import 'package:trading_app/features/watchlist/presentation/watchlist_dialogs.dart';
 
 enum _SheetAction { create }
@@ -9,32 +11,30 @@ enum _SheetAction { create }
 /// Opens the "Manage watchlists" sheet: reorder (drag), rename, delete,
 /// open, or create a watchlist. Creating closes the sheet first so the new,
 /// empty watchlist is shown straight away.
-Future<void> manageWatchlists(BuildContext context, WatchlistController controller) async {
+Future<void> manageWatchlists(BuildContext context) async {
   final action = await showModalBottomSheet<_SheetAction>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => ManageWatchlistsSheet(controller: controller),
+    builder: (_) => const ManageWatchlistsSheet(),
   );
   if (action == _SheetAction.create && context.mounted) {
-    await createWatchlist(context, controller);
+    await createWatchlist(context);
   }
 }
 
 class ManageWatchlistsSheet extends StatelessWidget {
-  const ManageWatchlistsSheet({super.key, required this.controller});
-
-  final WatchlistController controller;
+  const ManageWatchlistsSheet({super.key});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
-    return ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) {
-        final lists = controller.watchlists;
-        final selectedId = controller.selected?.id;
+    return BlocBuilder<WatchlistBloc, WatchlistState>(
+      builder: (context, state) {
+        final watchlists = state.watchlists;
+        final lists = watchlists.watchlists;
+        final selectedId = watchlists.selectedId;
         return ConstrainedBox(
           constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
           child: Column(
@@ -52,7 +52,7 @@ class ManageWatchlistsSheet extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${lists.length}/${WatchlistController.maxWatchlists}',
+                      '${lists.length}/${WatchlistCollection.maxWatchlists}',
                       style: theme.textTheme.bodySmall?.copyWith(color: muted),
                     ),
                   ],
@@ -80,13 +80,13 @@ class ManageWatchlistsSheet extends StatelessWidget {
                         shrinkWrap: true,
                         buildDefaultDragHandles: false,
                         itemCount: lists.length,
-                        onReorderItem: controller.reorderWatchlists,
+                        onReorderItem: (oldIndex, newIndex) =>
+                            context.read<WatchlistBloc>().add(ReorderWatchlistsEvent(oldIndex, newIndex)),
                         itemBuilder: (context, index) => _WatchlistTile(
                           key: ValueKey(lists[index].id),
                           index: index,
                           watchlist: lists[index],
                           selected: lists[index].id == selectedId,
-                          controller: controller,
                         ),
                       ),
               ),
@@ -98,14 +98,14 @@ class ManageWatchlistsSheet extends StatelessWidget {
                   child: OutlinedButton.icon(
                     key: const Key('new-watchlist'),
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-                    onPressed: controller.canCreate
+                    onPressed: watchlists.canCreate
                         ? () => Navigator.of(context).pop(_SheetAction.create)
                         : null,
                     icon: const Icon(Icons.add),
                     label: Text(
-                      controller.canCreate
+                      watchlists.canCreate
                           ? 'New watchlist'
-                          : 'Limit of ${WatchlistController.maxWatchlists} watchlists reached',
+                          : 'Limit of ${WatchlistCollection.maxWatchlists} watchlists reached',
                     ),
                   ),
                 ),
@@ -126,13 +126,11 @@ class _WatchlistTile extends StatelessWidget {
     required this.index,
     required this.watchlist,
     required this.selected,
-    required this.controller,
   });
 
   final int index;
   final Watchlist watchlist;
   final bool selected;
-  final WatchlistController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -143,7 +141,7 @@ class _WatchlistTile extends StatelessWidget {
       type: MaterialType.transparency,
       child: InkWell(
         onTap: () {
-          controller.select(watchlist.id);
+          context.read<WatchlistBloc>().add(SelectWatchlistEvent(watchlist.id));
           Navigator.of(context).pop();
         },
         child: Padding(
@@ -186,13 +184,13 @@ class _WatchlistTile extends StatelessWidget {
               IconButton(
                 key: ValueKey('rename-${watchlist.id}'),
                 tooltip: 'Rename',
-                onPressed: () => renameWatchlist(context, controller, watchlist),
+                onPressed: () => renameWatchlist(context, watchlist),
                 icon: Icon(Icons.edit_outlined, color: scheme.onSurfaceVariant),
               ),
               IconButton(
                 key: ValueKey('delete-${watchlist.id}'),
                 tooltip: 'Delete',
-                onPressed: () => deleteWatchlist(context, controller, watchlist),
+                onPressed: () => deleteWatchlist(context, watchlist),
                 icon: Icon(Icons.delete_outline, color: scheme.error),
               ),
             ],

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trading_app/core/injector/injector_instance.dart';
 import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
 import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
+import 'package:trading_app/features/watchlist/presentation/bloc/watchlist_bloc.dart';
 
 /// Provides the app-wide blocs above the `MaterialApp`, so every route,
 /// sheet and dialog can reach them. Each is built by the injector and
@@ -26,6 +27,12 @@ class AppBlocProvider extends StatelessWidget {
         BlocProvider<MarketFeedCubit>(
           lazy: false,
           create: (_) => getIt<MarketFeedCubit>(),
+        ),
+        // App-wide rather than on the Watchlist tab so its sheets and
+        // dialogs (separate routes) can reach it.
+        BlocProvider<WatchlistBloc>(
+          lazy: false,
+          create: (_) => getIt<WatchlistBloc>()..add(const WatchWatchlistsEvent()),
         ),
       ],
       child: child,
