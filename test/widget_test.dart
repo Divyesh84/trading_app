@@ -1,0 +1,39 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:trading_app/features/trading/domain/order.dart';
+
+import 'support/app_harness.dart';
+
+void main() {
+  testWidgets('app starts on the watchlist with four destinations', (tester) async {
+    await pumpTradingApp(tester);
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    for (final label in ['Watchlist', 'Markets', 'Holdings', 'Orders']) {
+      expect(
+        find.descendant(of: find.byType(NavigationBar), matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
+    expect(find.text('Watchlists'), findsOneWidget);
+    expect(find.text('LIVE'), findsOneWidget);
+  });
+
+  testWidgets('order history is listed after a trade', (tester) async {
+    final app = await pumpTradingApp(tester);
+    await goToTab(tester, 'Orders');
+    expect(find.text('No orders yet'), findsOneWidget);
+
+    await app.services.portfolio.placeMarketOrder(
+      symbol: 'ITC',
+      side: OrderSide.buy,
+      quantity: 3,
+    );
+    await tester.pump();
+
+    expect(find.text('No orders yet'), findsNothing);
+    expect(find.text('ITC'), findsOneWidget);
+    expect(find.text('BUY'), findsOneWidget);
+  });
+}

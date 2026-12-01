@@ -1,0 +1,130 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:trading_app/core/storage/key_value_store.dart';
+import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
+
+import '../support/app_harness.dart';
+
+void main() {
+  testWidgets('shows the starter watchlist with live prices updating in place', (tester) async {
+    final app = await pumpTradingApp(tester);
+
+    expect(find.text('RELIANCE'), findsOneWidget);
+    expect(ltpText(tester, 'RELIANCE'), '1,485.40');
+
+    app.feed.pushPrice('RELIANCE', '1500.00');
+    await tester.pump();
+
+    expect(ltpText(tester, 'RELIANCE'), '1,500.00');
+    expect(textIn(tester, find.byKey(const ValueKey('change-RELIANCE'))), '+14.60 (+0.98%)');
+  });
+
+  testWidgets('after a reorder every row still shows its own stock\'s price', (tester) async {
+    final app = await pumpTradingApp(tester);
+    final watchlist = app.services.watchlists.selected!;
+
+    // RELIANCE, TCS, INFY, HDFCBANK, ITC  →  TCS, INFY, RELIANCE, HDFCBANK, ITC
+    app.services.watchlists.reorder(watchlist.id, 0, 2);
+    await tester.pump();
+
+    app.feed.pushPrice('RELIANCE', '1510.00');
+    app.feed.pushPrice('TCS', '3200.00');
+    app.feed.pushPrice('INFY', '1530.00');
+    await tester.pump();
+
+    expect(ltpText(tester, 'RELIANCE'), '1,510.00');
+    expect(ltpText(tester, 'TCS'), '3,200.00');
+    expect(ltpText(tester, 'INFY'), '1,530.00');
+
+    double top(String symbol) => tester.getTopLeft(find.byKey(ValueKey('ltp-$symbol'))).dy;
+    expect(top('TCS'), lessThan(top('INFY')));
+    expect(top('INFY'), lessThan(top('RELIANCE')));
+    expect(top('RELIANCE'), lessThan(top('HDFCBANK')));
+  });
+
+  testWidgets('a removed stock disappears and stays gone after restart', (tester) async {
+    final storage = InMemoryKeyValueStore();
+    final app = await pumpTradingApp(tester, storage: storage);
+    final watchlist = app.services.watchlists.selected!;
+
+    await tester.drag(find.text('INFY'), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('ltp-INFY')), findsNothing);
+    expect(app.services.watchlists.selected!.contains('INFY'), isFalse);
+    expect(find.text('INFY removed from ${watchlist.name}'), findsOneWidget);
+
+    await app.services.watchlists.flushPendingSaves();
+    await pumpTradingApp(tester, storage: storage);
+    expect(find.text('RELIANCE'), findsOneWidget);
+    expect(find.text('INFY'), findsNothing);
+  });
+
+  testWidgets('two watchlists with the same stock show identical live prices', (tester) async {
+    final app = await pumpTradingApp(tester);
+
+    app.feed.pushPrice('HDFCBANK', '1001.35');
+    await tester.pump();
+    final inFirst = ltpText(tester, 'HDFCBANK');
+
+    await tester.tap(find.textContaining('Banks'));
+    await tester.pumpAndSettle();
+    final inSecond = ltpText(tester, 'HDFCBANK');
+
+    expect(inFirst, '1,001.35');
+    expect(inSecond, inFirst);
+  });
+
+  testWidgets('an empty watchlist shows an empty state', (tester) async {
+    final app = await pumpTradingApp(tester);
+    app.services.watchlists.create('Empty one');
+    await tester.pump();
+
+    expect(find.byKey(const Key('empty-watchlist')), findsOneWidget);
+    expect(find.text('Add stocks'), findsWidgets);
+  });
+
+  testWidgets('creates a watchlist through the dialog, validating the name', (tester) async {
+    final app = await pumpTradingApp(tester);
+
+    await tester.tap(find.byKey(const Key('new-watchlist')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('watchlist-name-field')), 'banks');
+    await tester.tap(find.text('Create'));
+    await tester.pump();
+    expect(find.textContaining('already have a watchlist'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('watchlist-name-field')), 'Pharma');
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+
+    expect(app.services.watchlists.selected!.name, 'Pharma');
+    expect(find.byKey(const Key('empty-watchlist')), findsOneWidget);
+  });
+
+  testWidgets('tapping a row opens the ticket pre-filled with that stock', (tester) async {
+    await pumpTradingApp(tester);
+
+    await tester.tap(find.text('TCS'));
+    await tester.pumpAndSettle();
+
+    final ticket = tester.widget<OrderTicketScreen>(find.byType(OrderTicketScreen));
+    expect(ticket.symbol, 'TCS');
+    expect(find.text('Tata Consultancy Services'), findsOneWidget);
+  });
+
+  testWidgets('saved watchlists are restored after restart', (tester) async {
+    final storage = InMemoryKeyValueStore();
+    final app = await pumpTradingApp(tester, storage: storage);
+    final list = app.services.watchlists.create('Infra');
+    app.services.watchlists.setSymbols(list.id, {'LT', 'BHARTIARTL'});
+    await app.services.watchlists.flushPendingSaves();
+
+    final restarted = await pumpTradingApp(tester, storage: storage);
+
+    expect(restarted.services.watchlists.selected!.name, 'Infra');
+    expect(find.text('LT'), findsOneWidget);
+    expect(find.text('BHARTIARTL'), findsOneWidget);
+  });
+}
