@@ -13,6 +13,7 @@ import 'package:trading_app/features/market/presentation/widgets/feed_status_but
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
 import 'package:trading_app/features/market/presentation/widgets/market_index_strip.dart';
 import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
+import 'package:trading_app/features/trading/presentation/widgets/trade_fab.dart';
 
 /// Market overview: index cards, today's top movers, then
 /// every instrument with its live price and day change.
@@ -32,6 +33,7 @@ class MarketScreen extends StatelessWidget {
         title: const Text('Markets'),
         actions: const [FeedStatusButton(), SizedBox(width: 4)],
       ),
+      floatingActionButton: const TradeFab(),
       body: SheetLayout(
         header: MarketIndexCards(quotes: quotes),
         child: CustomScrollView(
@@ -53,7 +55,7 @@ class MarketScreen extends StatelessWidget {
                 return MarketRow(key: ValueKey(symbol), symbol: symbol);
               },
             ),
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            const SliverToBoxAdapter(child: SizedBox(height: TradeFab.clearance)),
           ],
         ),
       ),

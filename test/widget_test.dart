@@ -37,4 +37,12 @@ void main() {
     expect(find.text('ITC'), findsOneWidget);
     expect(find.text('BUY'), findsOneWidget);
   });
+
+  testWidgets('the Trade button is on every tab', (tester) async {
+    await pumpTradingApp(tester);
+    for (final tab in ['Watchlist', 'Markets', 'Holdings', 'Orders']) {
+      await goToTab(tester, tab);
+      expect(find.byKey(const Key('trade-fab')), findsOneWidget, reason: tab);
+    }
+  });
 }

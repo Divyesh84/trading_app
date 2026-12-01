@@ -9,6 +9,7 @@ import 'package:trading_app/features/market/presentation/widgets/feed_status_but
 import 'package:trading_app/features/market/presentation/widgets/market_index_strip.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_row.dart';
 import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
+import 'package:trading_app/features/trading/presentation/widgets/trade_fab.dart';
 import 'package:trading_app/features/watchlist/application/watchlist_controller.dart';
 import 'package:trading_app/features/watchlist/domain/watchlist.dart';
 import 'package:trading_app/features/watchlist/presentation/manage_watchlists_sheet.dart';
@@ -36,6 +37,7 @@ class WatchlistScreen extends StatelessWidget {
             title: const Text('Watchlist'),
             actions: const [FeedStatusButton(), SizedBox(width: 4)],
           ),
+          floatingActionButton: const TradeFab(),
           body: SheetLayout(
             header: Column(
               children: [
@@ -270,7 +272,7 @@ class _WatchlistBody extends StatelessWidget {
     return ReorderableListView.builder(
       key: PageStorageKey('watchlist-${watchlist.id}'),
       buildDefaultDragHandles: false,
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: TradeFab.clearance),
       itemCount: watchlist.symbols.length,
       onReorderItem: (oldIndex, newIndex) =>
           controller.reorder(watchlist.id, oldIndex, newIndex),

@@ -1,0 +1,145 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'package:trading_app/app/app_scope.dart';
+import 'package:trading_app/features/market/domain/stock.dart';
+import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
+import 'package:trading_app/features/market/presentation/widgets/quote_row.dart';
+
+/// Searchable list of all tradable stocks with live prices. Returns the
+/// chosen symbol, or null if dismissed.
+Future<String?> showStockSelector(BuildContext context, {String? selected}) =>
+    showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => StockSelectorSheet(selected: selected),
+    );
+
+class StockSelectorSheet extends StatefulWidget {
+  const StockSelectorSheet({super.key, this.selected});
+
+  /// The currently chosen symbol, marked with a tick.
+  final String? selected;
+
+  @override
+  State<StockSelectorSheet> createState() => _StockSelectorSheetState();
+}
+
+class _StockSelectorSheetState extends State<StockSelectorSheet> {
+  final TextEditingController _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  List<Stock> get _matches {
+    final query = _query.text.trim().toLowerCase();
+    if (query.isEmpty) return StockUniverse.all;
+    return [
+      for (final stock in StockUniverse.all)
+        if (stock.symbol.toLowerCase().contains(query) || stock.name.toLowerCase().contains(query))
+          stock,
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final quotes = AppScope.of(context).quotes;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final matches = _matches;
+
+    return Padding(
+      // Keep the sheet above the on-screen keyboard while searching.
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                'Choose a stock',
+                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: TextField(
+                key: const Key('selector-search'),
+                controller: _query,
+                textInputAction: TextInputAction.search,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: 'Search e.g. infy, bank, tata',
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  filled: true,
+                  fillColor: theme.colorScheme.surfaceContainerHigh,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            Flexible(
+              child: matches.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Text(
+                        'No stock matches "${_query.text.trim()}"',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                      ),
+                    )
+                  : ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (final stock in matches)
+                          ListTile(
+                            key: ValueKey('select-${stock.symbol}'),
+                            selected: stock.symbol == widget.selected,
+                            onTap: () => Navigator.of(context).pop(stock.symbol),
+                            title: Text(
+                              stock.symbol,
+                              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                            subtitle: Row(
+                              children: [
+                                const ExchangeTag(),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(stock.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                ),
+                              ],
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                FlashingPrice(
+                                  quote: quotes.listenable(stock.symbol),
+                                  colorByChange: true,
+                                ),
+                                if (stock.symbol == widget.selected) ...[
+                                  const SizedBox(width: 8),
+                                  Icon(Icons.check, size: 20, color: theme.colorScheme.primary),
+                                ],
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+            SizedBox(height: MediaQuery.paddingOf(context).bottom + 8),
+          ],
+        ),
+      ),
+    );
+  }
+}

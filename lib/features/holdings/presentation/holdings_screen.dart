@@ -18,6 +18,7 @@ import 'package:trading_app/features/market/presentation/widgets/feed_status_but
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
 import 'package:trading_app/features/trading/domain/holding.dart';
 import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
+import 'package:trading_app/features/trading/presentation/widgets/trade_fab.dart';
 
 /// Portfolio view: live totals at the top, then every position with live
 /// LTP and P&L, sortable by P&L, symbol or current value.
@@ -45,6 +46,7 @@ class _HoldingsScreenState extends State<HoldingsScreen> {
             title: const Text('Holdings'),
             actions: const [FeedStatusButton(), SizedBox(width: 4)],
           ),
+          floatingActionButton: const TradeFab(),
           body: SheetLayout(
             header: HoldingsSummaryCard(
               quotes: services.quotes,
@@ -377,6 +379,7 @@ class _HoldingsListState extends State<HoldingsList> {
   Widget build(BuildContext context) {
     return ListView.builder(
       key: const PageStorageKey('holdings-list'),
+      padding: const EdgeInsets.only(bottom: TradeFab.clearance),
       itemCount: _ordered.length,
       // Lets the sliver find a row's new index after a re-sort so its
       // element and state are kept instead of rebuilt.

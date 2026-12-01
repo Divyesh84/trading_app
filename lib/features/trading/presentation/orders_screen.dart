@@ -11,6 +11,7 @@ import 'package:trading_app/core/widgets/sheet_layout.dart';
 import 'package:trading_app/features/market/presentation/widgets/feed_status_button.dart';
 import 'package:trading_app/features/trading/domain/order.dart';
 import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
+import 'package:trading_app/features/trading/presentation/widgets/trade_fab.dart';
 
 /// Order history (persisted), newest first, with the wallet balance.
 class OrdersScreen extends StatelessWidget {
@@ -31,6 +32,7 @@ class OrdersScreen extends StatelessWidget {
             title: const Text('Orders'),
             actions: const [FeedStatusButton(), SizedBox(width: 4)],
           ),
+          floatingActionButton: const TradeFab(),
           body: SheetLayout(
             header: Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
@@ -84,6 +86,7 @@ class OrdersScreen extends StatelessWidget {
                       Expanded(
                         child: ListView.separated(
                           key: const PageStorageKey('orders-list'),
+                          padding: const EdgeInsets.only(bottom: TradeFab.clearance),
                           itemCount: orders.length,
                           separatorBuilder: (_, _) => const Divider(height: 1, indent: 16),
                           itemBuilder: (context, index) => _OrderTile(order: orders[index]),

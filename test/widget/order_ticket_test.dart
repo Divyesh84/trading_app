@@ -114,6 +114,45 @@ void main() {
     expect(submitEnabled(tester), isTrue);
   });
 
+  testWidgets('Trade button opens a blank ticket; choosing a stock enables the order',
+      (tester) async {
+    await pumpTradingApp(tester);
+    await tester.tap(find.byKey(const Key('trade-fab')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('New order'), findsOneWidget);
+    expect(find.text('Select a stock'), findsOneWidget);
+    expect(submitEnabled(tester), isFalse);
+
+    await tester.tap(find.byKey(const Key('stock-field')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('select-INFY')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Buy INFY'), findsOneWidget);
+    await tester.enterText(quantityField, '2');
+    await tester.pump();
+    expect(orderValueText(tester), '₹3,047.70'); // 2 × 1,523.85
+    expect(submitEnabled(tester), isTrue);
+
+    await tester.tap(find.byKey(const Key('submit-order')));
+    await tester.pumpAndSettle();
+    expect(find.text('Bought 2 INFY'), findsOneWidget);
+  });
+
+  testWidgets('a pre-filled stock can be changed in the form', (tester) async {
+    await openTicket(tester, 'TCS');
+    expect(find.text('Buy TCS'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('stock-field')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('select-ITC')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Buy ITC'), findsOneWidget);
+    expect(orderValueText(tester), '₹406.15'); // quantity 1 kept, ITC price
+  });
+
   testWidgets('orders are blocked while the feed is paused', (tester) async {
     final app = await openTicket(tester, 'TCS');
     app.feed.stop();

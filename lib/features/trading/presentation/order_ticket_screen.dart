@@ -16,6 +16,8 @@ import 'package:trading_app/features/market/domain/stock.dart';
 import 'package:trading_app/features/market/presentation/widgets/feed_status_button.dart';
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_change.dart';
+import 'package:trading_app/features/market/presentation/widgets/quote_row.dart';
+import 'package:trading_app/features/market/presentation/widgets/stock_selector_sheet.dart';
 import 'package:trading_app/features/trading/application/portfolio_controller.dart';
 import 'package:trading_app/features/trading/domain/order.dart';
 import 'package:trading_app/features/trading/domain/order_rejection.dart';
@@ -26,6 +28,10 @@ import 'package:trading_app/features/trading/presentation/order_confirmation_scr
 
 /// Buy/Sell ticket for a simulated market order on one instrument.
 ///
+/// Opened from a watchlist, holdings, market or order row, the stock is
+/// pre-filled (and can still be changed); opened from the Trade button it
+/// starts blank and the stock is chosen in the form.
+///
 /// The LTP, projected order value and every balance/holding check update
 /// live as prices tick. Validation runs on every change and is shown
 /// inline; submit is only enabled when the order would be accepted at the
@@ -34,16 +40,17 @@ import 'package:trading_app/features/trading/presentation/order_confirmation_scr
 class OrderTicketScreen extends StatefulWidget {
   const OrderTicketScreen({
     super.key,
-    required this.symbol,
+    this.symbol,
     this.initialSide = OrderSide.buy,
   });
 
-  final String symbol;
+  /// The pre-filled stock, or null for a blank ticket.
+  final String? symbol;
   final OrderSide initialSide;
 
   static Future<void> open(
     BuildContext context,
-    String symbol, {
+    String? symbol, {
     OrderSide side = OrderSide.buy,
   }) {
     return Navigator.of(context).push(
@@ -58,6 +65,7 @@ class OrderTicketScreen extends StatefulWidget {
 }
 
 class _OrderTicketScreenState extends State<OrderTicketScreen> {
+  late String? _symbol = widget.symbol;
   late OrderSide _side = widget.initialSide;
   final TextEditingController _quantity = TextEditingController(text: '1');
   bool _submitting = false;
@@ -102,7 +110,16 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
     });
   }
 
-  Future<void> _submit(int quantity) async {
+  Future<void> _pickStock() async {
+    final picked = await showStockSelector(context, selected: _symbol);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _symbol = picked;
+      _submitError = null;
+    });
+  }
+
+  Future<void> _submit(String symbol, int quantity) async {
     if (_submitting) return; // guards against double taps
     final portfolio = AppScope.of(context).portfolio;
     setState(() {
@@ -111,7 +128,7 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
     });
     try {
       final order = await portfolio.placeMarketOrder(
-        symbol: widget.symbol,
+        symbol: symbol,
         side: _side,
         quantity: quantity,
       );
@@ -140,25 +157,28 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
   @override
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
-    final stock = StockUniverse.bySymbol(widget.symbol);
-    final quote = services.quotes.listenable(widget.symbol);
+    final symbol = _symbol;
+    final quote = symbol == null ? null : services.quotes.listenable(symbol);
     final theme = Theme.of(context);
     final sideColor = _sideColor(context, _side);
     final onSide = _onColor(sideColor);
+    final sideWord = _side == OrderSide.buy ? 'Buy' : 'Sell';
     final parsed = _parsedQuantity;
     final quantity = parsed is ValidQuantity ? parsed.value : null;
     // Everything below the inputs depends on the live price, the wallet and
     // whether the feed is live; rebuild just those parts when they change.
     final live = Listenable.merge([quote, services.portfolio, services.quotes.isLive]);
 
-    TicketCheck check() => TicketCheck.evaluate(
-          portfolio: services.portfolio.portfolio,
-          symbol: widget.symbol,
-          side: _side,
-          quantity: quantity,
-          ltp: quote.value.ltp,
-          feedLive: services.quotes.isLive.value,
-        );
+    TicketCheck check() => symbol == null || quote == null
+        ? const TicketCheck(orderValue: null, rejection: null)
+        : TicketCheck.evaluate(
+            portfolio: services.portfolio.portfolio,
+            symbol: symbol,
+            side: _side,
+            quantity: quantity,
+            ltp: quote.value.ltp,
+            feedLive: services.quotes.isLive.value,
+          );
 
     return Scaffold(
       // A plain white page; the tinted header colour is for the main tabs.
@@ -171,9 +191,9 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${_side == OrderSide.buy ? 'Buy' : 'Sell'} ${stock.symbol}'),
+            Text(symbol == null ? 'New order' : '$sideWord $symbol'),
             Text(
-              stock.name,
+              symbol == null ? 'Choose a stock to trade' : 'NSE · Market order',
               style: theme.textTheme.bodySmall?.copyWith(color: onSide.withValues(alpha: 0.8)),
             ),
           ],
@@ -193,6 +213,12 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
               children: [
+                _StockField(
+                  symbol: symbol,
+                  enabled: !_submitting,
+                  onTap: _pickStock,
+                ),
+                const SizedBox(height: 16),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -225,17 +251,22 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
                   style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 20),
-                ListenableBuilder(
-                  listenable: live,
-                  builder: (context, _) => _OrderSummary(
-                    side: _side,
-                    symbol: widget.symbol,
-                    quantity: quantity,
-                    ltp: quote.value.ltp,
-                    portfolio: services.portfolio.portfolio,
-                    check: check(),
+                if (symbol == null || quote == null)
+                  const InlineMessage.info(
+                    'Choose a stock to see the order value and your available balance or holdings for it.',
+                  )
+                else
+                  ListenableBuilder(
+                    listenable: live,
+                    builder: (context, _) => _OrderSummary(
+                      side: _side,
+                      symbol: symbol,
+                      quantity: quantity,
+                      ltp: quote.value.ltp,
+                      portfolio: services.portfolio.portfolio,
+                      check: check(),
+                    ),
                   ),
-                ),
                 if (_submitError != null) ...[
                   const SizedBox(height: 12),
                   InlineMessage.error(_submitError!, key: const Key('submit-error')),
@@ -299,17 +330,21 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
                         minimumSize: const Size.fromHeight(50),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
-                      onPressed: canSubmit && quantity != null ? () => _submit(quantity) : null,
+                      onPressed: canSubmit && symbol != null && quantity != null
+                          ? () => _submit(symbol, quantity)
+                          : null,
                       child: _submitting
                           ? SizedBox.square(
                               dimension: 22,
                               child: CircularProgressIndicator(strokeWidth: 2.5, color: onSide),
                             )
                           : Text(
-                              quantity == null
-                                  ? (_side == OrderSide.buy ? 'BUY' : 'SELL')
-                                  : '${_side == OrderSide.buy ? 'BUY' : 'SELL'} '
-                                      '${MoneyFormat.quantity(quantity)} × ${widget.symbol}',
+                              symbol == null
+                                  ? 'CHOOSE A STOCK'
+                                  : quantity == null
+                                      ? sideWord.toUpperCase()
+                                      : '${sideWord.toUpperCase()} '
+                                          '${MoneyFormat.quantity(quantity)} × $symbol',
                               style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
@@ -380,7 +415,8 @@ class _TicketHeader extends StatelessWidget {
     required this.onSideChanged,
   });
 
-  final ValueListenable<Quote> quote;
+  /// Null until a stock is chosen.
+  final ValueListenable<Quote>? quote;
   final Color color;
   final Color onColor;
   final OrderSide side;
@@ -390,6 +426,7 @@ class _TicketHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final subtle = onColor.withValues(alpha: 0.85);
+    final quote = this.quote;
     return ColoredBox(
       color: color,
       child: Padding(
@@ -398,7 +435,28 @@ class _TicketHeader extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
-              child: Column(
+              child: quote == null
+                  ? Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '—',
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              color: onColor,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Live price appears once you choose a stock',
+                            style: theme.textTheme.bodySmall?.copyWith(color: subtle),
+                          ),
+                        ],
+                      ),
+                    )
+                  : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   FlashingPrice(
@@ -474,6 +532,61 @@ class _SideSwitch extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// The stock being traded. Tapping opens the stock picker; shows a
+/// placeholder on a blank ticket.
+class _StockField extends StatelessWidget {
+  const _StockField({required this.symbol, required this.enabled, required this.onTap});
+
+  final String? symbol;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final code = symbol;
+    final stock = code == null ? null : StockUniverse.bySymbol(code);
+    return InkWell(
+      key: const Key('stock-field'),
+      borderRadius: BorderRadius.circular(8),
+      onTap: enabled ? onTap : null,
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: 'Stock',
+          floatingLabelBehavior: FloatingLabelBehavior.always,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+          suffixIcon: Icon(Icons.expand_more, color: muted),
+        ),
+        child: stock == null
+            ? Text(
+                'Select a stock',
+                style: theme.textTheme.titleMedium?.copyWith(color: muted),
+              )
+            : Row(
+                children: [
+                  Text(
+                    stock.symbol,
+                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(width: 8),
+                  const ExchangeTag(),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      stock.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }
