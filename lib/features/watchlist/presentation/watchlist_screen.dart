@@ -116,11 +116,25 @@ class _WatchlistTabs extends StatelessWidget {
                 ],
               ),
             ),
-            IconButton(
-              key: const Key('manage-watchlists'),
-              tooltip: 'Manage watchlists',
-              onPressed: () => manageWatchlists(context, controller),
-              icon: const Icon(Icons.edit_outlined, size: 21),
+            // Accent-tinted so it reads as an action, not another tab.
+            Padding(
+              padding: const EdgeInsets.only(left: 4, right: 12),
+              child: Tooltip(
+                message: 'Manage watchlists',
+                child: Material(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.14),
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    key: const Key('manage-watchlists'),
+                    customBorder: const CircleBorder(),
+                    onTap: () => manageWatchlists(context, controller),
+                    child: SizedBox.square(
+                      dimension: 38,
+                      child: Icon(Icons.edit_outlined, size: 19, color: theme.colorScheme.primary),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
