@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:trading_app/app/app_scope.dart';
@@ -242,7 +242,7 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
                   foregroundColor: onColor,
                   minimumSize: const Size.fromHeight(52),
                 ),
-                onPressed: canSubmit ? () => _submit(quantity!) : null,
+                onPressed: canSubmit ? () => _submit(quantity) : null,
                 child: _submitting
                     ? SizedBox.square(
                         dimension: 22,

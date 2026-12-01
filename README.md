@@ -13,7 +13,7 @@ A simulated equity trading app for 10 NSE stocks with:
 
 ## Run it
 
-Requirements: Flutter **3.44 or newer** on the stable channel (`flutter --version`).
+Requirements: Flutter **3.47 or newer** on the stable channel (`flutter --version`). Material widgets come from the standalone [`material_ui`](https://pub.dev/packages/material_ui) package.
 
 ```bash
 flutter pub get

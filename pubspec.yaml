@@ -6,13 +6,14 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  # Flutter 3.44+ (ReorderableListView.onReorderItem); Dart 3.8+ (wildcards).
-  sdk: ^3.8.0
-  flutter: '>=3.44.0'
+  # Flutter 3.47+: Material ships as the standalone material_ui package.
+  sdk: ^3.10.0
+  flutter: '>=3.47.0'
 
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.12.0
   shared_preferences: ^2.3.2
 
 dev_dependencies:

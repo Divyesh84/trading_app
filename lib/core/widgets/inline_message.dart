@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A compact inline error or warning shown next to the thing it is about,
 /// rather than in a transient snackbar the user might miss.

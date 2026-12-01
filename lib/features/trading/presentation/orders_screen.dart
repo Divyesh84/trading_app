@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/app/app_scope.dart';
 import 'package:trading_app/app/app_services.dart';

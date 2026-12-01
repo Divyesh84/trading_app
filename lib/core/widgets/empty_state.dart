@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Centered icon + title + explanation, with an optional call to action.
 class EmptyState extends StatelessWidget {
