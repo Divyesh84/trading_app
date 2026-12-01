@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:trading_app/core/money/money.dart';
 import 'package:trading_app/features/market/domain/stock.dart';
+import 'package:trading_app/features/market/presentation/market_screen.dart';
 
 import '../support/app_harness.dart';
 
@@ -11,10 +12,44 @@ void main() {
     await pumpTradingApp(tester);
     await goToTab(tester, 'Markets');
 
-    for (final stock in StockUniverse.all.take(5)) {
-      expect(find.text(stock.symbol), findsOneWidget);
+    // Symbols can also appear in the Top movers card, so look inside rows.
+    for (final stock in StockUniverse.all.take(4)) {
+      expect(find.descendant(of: find.byType(MarketRow), matching: find.text(stock.symbol)), findsOneWidget);
     }
     expect(ltpText(tester, 'TCS'), '3,145.60');
+  });
+
+  testWidgets('change pill shows direction and both figures', (tester) async {
+    final app = await pumpTradingApp(tester);
+    await goToTab(tester, 'Markets');
+
+    app.feed.pushPrice('RELIANCE', '1505.90'); // +20.50 vs 1,485.40
+    app.feed.pushPrice('INFY', '1517.00'); //     -6.85 vs 1,523.85
+    await tester.pump();
+
+    final relianceRow = find.byKey(const ValueKey('RELIANCE'));
+    final infyRow = find.byKey(const ValueKey('INFY'));
+    expect(find.descendant(of: relianceRow, matching: find.text('▲ 20.50 · 1.38%')), findsOneWidget);
+    expect(find.descendant(of: infyRow, matching: find.text('▼ 6.85 · 0.45%')), findsOneWidget);
+  });
+
+  testWidgets('top movers lists gainers and losers by change %', (tester) async {
+    final app = await pumpTradingApp(tester);
+    await goToTab(tester, 'Markets');
+
+    app.feed.pushPrice('RELIANCE', '1505.90'); // +1.38%
+    app.feed.pushPrice('HDFCBANK', '1011.45'); // +1.30%
+    app.feed.pushPrice('ITC', '399.25'); //       -1.70%
+    await tester.pump();
+
+    final movers = find.byType(TopMoversCard);
+    expect(find.descendant(of: movers, matching: find.text('+1.38%')), findsOneWidget);
+    expect(find.descendant(of: movers, matching: find.text('+1.30%')), findsOneWidget);
+    expect(find.descendant(of: movers, matching: find.text('-1.70%')), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.descendant(of: movers, matching: find.text('RELIANCE'))).dy,
+      lessThan(tester.getTopLeft(find.descendant(of: movers, matching: find.text('HDFCBANK'))).dy),
+    );
   });
 
   testWidgets('a tick rebuilds only the cells of the instrument that moved', (tester) async {
@@ -80,7 +115,16 @@ void main() {
     final app = await pumpTradingApp(tester, viewSize: const Size(400, 600));
     await goToTab(tester, 'Markets');
 
-    await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('ltp-AXISBANK')),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const PageStorageKey<String>('market-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.pump();
     app.feed.pushPrice('AXISBANK', '1230.00');
     await tester.pump();

@@ -98,6 +98,18 @@ void main() {
       expect(MoneyFormat.percent(const Percent.basisPoints(1000), signed: false), '10.00%');
     });
 
+    test('formats a change with an arrow and unsigned figures', () {
+      expect(
+        MoneyFormat.arrowChange(Money.parse('20.50'), const Percent.basisPoints(138)),
+        '▲ 20.50 · 1.38%',
+      );
+      expect(
+        MoneyFormat.arrowChange(Money.parse('-6.90'), const Percent.basisPoints(-170)),
+        '▼ 6.90 · 1.70%',
+      );
+      expect(MoneyFormat.arrowChange(Money.zero, Percent.zero), '0.00 · 0.00%');
+    });
+
     test('groups quantities', () {
       expect(MoneyFormat.quantity(100000), '1,00,000');
       expect(MoneyFormat.quantity(999), '999');

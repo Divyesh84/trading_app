@@ -31,6 +31,22 @@ abstract final class MoneyFormat {
     return '$sign$whole.$fraction%';
   }
 
+  /// `▲ 20.50 · 1.38%`, `▼ 6.90 · 1.70%` or `0.00 · 0.00%`: direction by
+  /// arrow, so the numbers themselves can stay unsigned and easy to scan.
+  static String arrowChange(Money change, Percent percent) {
+    final arrow = change.isPositive
+        ? '▲ '
+        : change.isNegative
+            ? '▼ '
+            : '';
+    final amount = format(change.abs(), symbol: false);
+    final pct = MoneyFormat.percent(
+      Percent.basisPoints(percent.basisPoints.abs()),
+      signed: false,
+    );
+    return '$arrow$amount · $pct';
+  }
+
   /// A share count with Indian grouping, e.g. `1,00,000`.
   static String quantity(int value) =>
       value < 0 ? '-${groupIndian(-value)}' : groupIndian(value);
