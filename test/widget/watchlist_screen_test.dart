@@ -55,6 +55,11 @@ void main() {
     expect(app.services.watchlists.selected!.contains('INFY'), isFalse);
     expect(find.text('INFY removed from ${watchlist.name}'), findsOneWidget);
 
+    // The undo SnackBar times out instead of persisting.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('INFY removed from ${watchlist.name}'), findsNothing);
+
     await app.services.watchlists.flushPendingSaves();
     await pumpTradingApp(tester, storage: storage);
     expect(find.text('RELIANCE'), findsOneWidget);

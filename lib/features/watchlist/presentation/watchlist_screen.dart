@@ -273,6 +273,8 @@ class _WatchlistBody extends StatelessWidget {
       ..showSnackBar(
         SnackBar(
           content: Text('$symbol removed from ${watchlist.name}'),
+          persist: false,
+          duration: const Duration(seconds: 4),
           action: SnackBarAction(
             label: 'Undo',
             onPressed: () => controller.insertSymbol(watchlist.id, symbol, index),
