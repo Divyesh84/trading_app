@@ -463,6 +463,7 @@ class _TicketHeader extends StatelessWidget {
                     key: const ValueKey('ticket-ltp'),
                     quote: quote,
                     showCurrencySymbol: true,
+                    flash: false,
                     style: theme.textTheme.headlineSmall?.copyWith(
                       color: onColor,
                       fontWeight: FontWeight.w700,

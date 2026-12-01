@@ -22,6 +22,7 @@ class FlashingPrice extends StatefulWidget {
     this.style,
     this.showCurrencySymbol = false,
     this.colorByChange = false,
+    this.flash = true,
   });
 
   final ValueListenable<Quote> quote;
@@ -31,6 +32,10 @@ class FlashingPrice extends StatefulWidget {
   /// Colour the price green/red by its change since the previous close,
   /// as broker watchlists do.
   final bool colorByChange;
+
+  /// Set false where a coloured background would clash with the green/red
+  /// highlight (the order ticket header); the price still updates live.
+  final bool flash;
 
   @override
   State<FlashingPrice> createState() => FlashingPriceState();
@@ -97,7 +102,7 @@ class FlashingPriceState extends State<FlashingPrice> with SingleTickerProviderS
       _flash = next > _price ? _Flash.up : _Flash.down;
       _price = next;
     });
-    _fade.forward(from: 0);
+    if (widget.flash) _fade.forward(from: 0);
   }
 
   @override
@@ -121,6 +126,7 @@ class FlashingPriceState extends State<FlashingPrice> with SingleTickerProviderS
         softWrap: false,
       ),
     );
+    if (!widget.flash) return text;
     return AnimatedBuilder(
       animation: _fade,
       child: text,
