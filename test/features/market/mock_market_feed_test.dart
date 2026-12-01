@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:trading_app/features/market/data/mock_market_feed.dart';
@@ -56,33 +57,39 @@ void main() {
     expect(feed.ticksPerSecondPerStock, MockMarketFeed.minTicksPerSecondPerStock);
   });
 
-  testWidgets('emits ticks at the configured rate and stops when stopped', (tester) async {
-    final feed = MockMarketFeed(
-      stocks: StockUniverse.all,
-      ticksPerSecondPerStock: 5, // 50 ticks/s overall
-      random: Random(7),
-    );
-    var received = 0;
-    final subscription = feed.ticks.listen((_) => received++);
+  // fakeAsync runs the feed's timer on a simulated clock and synchronously
+  // (no awaits), so the test is deterministic and cannot hang.
+  test('emits ticks at the configured rate and stops when stopped', () {
+    fakeAsync((async) {
+      final feed = MockMarketFeed(
+        stocks: StockUniverse.all,
+        ticksPerSecondPerStock: 5, // 50 ticks/s overall
+        random: Random(7),
+      );
+      var received = 0;
+      final subscription = feed.ticks.listen((_) => received++);
 
-    feed.start();
-    expect(feed.isRunning.value, isTrue);
-    await tester.pump(const Duration(seconds: 2));
-    expect(received, inInclusiveRange(95, 105));
+      feed.start();
+      expect(feed.isRunning.value, isTrue);
+      async.elapse(const Duration(seconds: 2));
+      expect(received, inInclusiveRange(95, 105));
 
-    // Raising the rate takes effect while running.
-    feed.ticksPerSecondPerStock = 20; // 200 ticks/s overall
-    received = 0;
-    await tester.pump(const Duration(seconds: 1));
-    expect(received, inInclusiveRange(190, 210));
+      // Raising the rate takes effect while running.
+      feed.ticksPerSecondPerStock = 20; // 200 ticks/s overall
+      received = 0;
+      async.elapse(const Duration(seconds: 1));
+      expect(received, inInclusiveRange(190, 210));
 
-    feed.stop();
-    received = 0;
-    await tester.pump(const Duration(seconds: 1));
-    expect(received, 0);
-    expect(feed.isRunning.value, isFalse);
+      feed.stop();
+      received = 0;
+      async.elapse(const Duration(seconds: 1));
+      expect(received, 0);
+      expect(feed.isRunning.value, isFalse);
+      expect(async.pendingTimers, isEmpty, reason: 'stop() cancels the feed timer');
 
-    await subscription.cancel();
-    await feed.dispose();
+      subscription.cancel();
+      feed.dispose();
+      async.flushMicrotasks();
+    });
   });
 }
