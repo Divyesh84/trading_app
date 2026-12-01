@@ -266,14 +266,26 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          _side == OrderSide.buy
-                              ? 'Required ${orderValue == null ? '—' : MoneyFormat.format(orderValue)}'
-                              : 'Proceeds ${orderValue == null ? '—' : MoneyFormat.format(orderValue)}',
-                          style: muted,
+                        Expanded(
+                          child: Text(
+                            _side == OrderSide.buy
+                                ? 'Required ${orderValue == null ? '—' : MoneyFormat.format(orderValue)}'
+                                : 'Proceeds ${orderValue == null ? '—' : MoneyFormat.format(orderValue)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: muted,
+                          ),
                         ),
-                        const Spacer(),
-                        Text('Available ${MoneyFormat.format(services.portfolio.portfolio.cash)}', style: muted),
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: Text(
+                            'Available ${MoneyFormat.format(services.portfolio.portfolio.cash)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                            style: muted,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 10),

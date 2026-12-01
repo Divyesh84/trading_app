@@ -12,6 +12,7 @@ import 'package:trading_app/features/market/presentation/widgets/feed_status_but
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
 import 'package:trading_app/features/market/presentation/widgets/market_index_strip.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_change.dart';
+import 'package:trading_app/features/market/presentation/widgets/quote_row.dart';
 import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
 
 // Fixed column widths keep numbers aligned down the table; with tabular
@@ -20,8 +21,7 @@ const double _ltpWidth = 92;
 const double _changeWidth = 70;
 const double _percentWidth = 72;
 
-/// Market overview: every instrument with live LTP, change, change % and
-/// where the price sits in the day's range.
+/// Market overview: every instrument with live LTP, change and change %.
 class MarketScreen extends StatelessWidget {
   const MarketScreen({super.key});
 
@@ -82,7 +82,7 @@ class _TableHeader extends StatelessWidget {
 }
 
 /// One instrument in the market table. The static parts are built once;
-/// the LTP, change, change % and day-range cells each listen to this
+/// the LTP, change and change % cells each listen to this
 /// instrument's quote only.
 class MarketRow extends StatelessWidget {
   const MarketRow({super.key, required this.symbol});
@@ -110,10 +110,22 @@ class MarketRow extends StatelessWidget {
                       symbol,
                       style: theme.textTheme.titleSmall?.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
                     ),
-                    const SizedBox(height: 7),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 170),
-                      child: DayRangeBar(quote: quote),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        const ExchangeTag(),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            StockUniverse.bySymbol(symbol).name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -191,78 +203,6 @@ class _PercentChip extends StatelessWidget {
   }
 }
 
-/// Day low → high track with a dot at the LTP, plus the low/high values.
-class DayRangeBar extends StatelessWidget {
-  const DayRangeBar({super.key, required this.quote});
-
-  final ValueListenable<Quote> quote;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = MarketColors.of(context);
-    final labelStyle = theme.textTheme.labelSmall.tabular.copyWith(
-      fontSize: 10.5,
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    return ValueListenableBuilder<Quote>(
-      valueListenable: quote,
-      builder: (context, current, _) {
-        final range = current.high.paise - current.low.paise;
-        // Geometry only: where the dot sits along the track.
-        final position = range == 0 ? 0.5 : (current.ltp.paise - current.low.paise) / range;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              height: 6,
-              child: LayoutBuilder(
-                builder: (context, constraints) => Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: 2,
-                      height: 2,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.outlineVariant,
-                          borderRadius: BorderRadius.circular(1),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: (constraints.maxWidth - 6) * position,
-                      top: 0,
-                      width: 6,
-                      height: 6,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: colors.forAmount(current.change),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Text('L ${MoneyFormat.format(current.low, symbol: false)}', style: labelStyle),
-                const Spacer(),
-                Text('H ${MoneyFormat.format(current.high, symbol: false)}', style: labelStyle),
-              ],
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
 /// Advancers vs decliners across the market, as counts and a ratio bar.
 /// Recomputed once per price flush, not once per tick.
 class MarketBreadthBar extends StatelessWidget {
@@ -297,7 +237,14 @@ class MarketBreadthBar extends StatelessWidget {
                   const SizedBox(width: 12),
                   Text('▼ $declining declining', style: label.copyWith(color: colors.loss)),
                   const Spacer(),
-                  Text('$unchanged unchanged', style: label.copyWith(color: colors.neutral)),
+                  Flexible(
+                    child: Text(
+                      '$unchanged unchanged',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: label.copyWith(color: colors.neutral),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 6),
