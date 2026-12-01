@@ -1,5 +1,5 @@
-import 'package:trading_app/core/money/money.dart';
-import 'package:trading_app/core/money/money_format.dart';
+import 'package:trading_app/core/shared/entities/money.dart';
+import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/features/trading/domain/holding.dart';
 import 'package:trading_app/features/trading/domain/order.dart';
 import 'package:trading_app/features/trading/domain/order_rejection.dart';

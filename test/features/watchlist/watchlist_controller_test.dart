@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:trading_app/core/storage/key_value_store.dart';
+import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/features/watchlist/application/watchlist_controller.dart';
 import 'package:trading_app/features/watchlist/data/watchlist_repository.dart';
 

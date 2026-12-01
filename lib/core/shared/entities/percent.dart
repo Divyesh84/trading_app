@@ -1,13 +1,12 @@
-import 'package:flutter/foundation.dart';
+import 'package:equatable/equatable.dart';
 
-import 'package:trading_app/core/money/money.dart';
-import 'package:trading_app/core/money/money_format.dart';
+import 'package:trading_app/core/shared/entities/money.dart';
+import 'package:trading_app/core/utils/money_format.dart';
 
 /// A percentage held as integer basis points (1 bp = 0.01%), so it is
 /// computed from exact [Money] values with one rounding step and always
 /// renders to exactly two decimals.
-@immutable
-class Percent implements Comparable<Percent> {
+class Percent extends Equatable implements Comparable<Percent> {
   const Percent.basisPoints(this.basisPoints);
 
   static const Percent zero = Percent.basisPoints(0);
@@ -30,11 +29,7 @@ class Percent implements Comparable<Percent> {
   int compareTo(Percent other) => basisPoints.compareTo(other.basisPoints);
 
   @override
-  bool operator ==(Object other) =>
-      other is Percent && other.basisPoints == basisPoints;
-
-  @override
-  int get hashCode => basisPoints.hashCode;
+  List<Object> get props => [basisPoints];
 
   @override
   String toString() => MoneyFormat.percent(this);

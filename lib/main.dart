@@ -3,12 +3,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:trading_app/app/app_services.dart';
 import 'package:trading_app/app/trading_app.dart';
-import 'package:trading_app/core/storage/key_value_store.dart';
+import 'package:trading_app/core/injector/injector.dart';
+import 'package:trading_app/core/injector/injector_instance.dart';
+import 'package:trading_app/core/services/database/key_value_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final services = AppServices.create(storage: await _openStorage());
-  runApp(TradingApp(services: services));
+  configureDependencies(storage: await _openStorage());
+  runApp(TradingApp(services: getIt<AppServices>()));
 }
 
 /// Opens the platform store. If that fails the app still starts, with

@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import 'package:trading_app/core/storage/key_value_store.dart';
+import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/features/watchlist/domain/watchlist.dart';
 
 /// Persists all watchlists as one JSON document under one key, so a save is

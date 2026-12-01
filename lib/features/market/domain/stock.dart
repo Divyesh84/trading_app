@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:trading_app/core/money/money.dart';
+import 'package:trading_app/core/shared/entities/money.dart';
 
 /// NSE equities trade in steps of ₹0.05; the mock feed keeps every price on
 /// this grid.

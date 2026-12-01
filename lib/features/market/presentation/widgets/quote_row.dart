@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/app/app_scope.dart';
-import 'package:trading_app/core/money/money_format.dart';
+import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/features/market/domain/stock.dart';
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_change.dart';

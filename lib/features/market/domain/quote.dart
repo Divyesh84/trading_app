@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:trading_app/core/money/money.dart';
-import 'package:trading_app/core/money/percent.dart';
+import 'package:trading_app/core/shared/entities/money.dart';
+import 'package:trading_app/core/shared/entities/percent.dart';
 import 'package:trading_app/features/market/domain/stock.dart';
 
 /// One trade print from the market-data feed.

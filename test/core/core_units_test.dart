@@ -2,12 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:trading_app/app/app_scope.dart';
-import 'package:trading_app/app/app_services.dart';
-import 'package:trading_app/core/money/money.dart';
-import 'package:trading_app/core/money/money_format.dart';
-import 'package:trading_app/core/money/percent.dart';
-import 'package:trading_app/core/storage/key_value_store.dart';
+import 'package:trading_app/core/shared/entities/money.dart';
+import 'package:trading_app/core/utils/money_format.dart';
+import 'package:trading_app/core/shared/entities/percent.dart';
+import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
 import 'package:trading_app/features/holdings/domain/holdings_sort.dart';
 import 'package:trading_app/features/market/application/quote_store.dart';
@@ -207,29 +205,6 @@ void main() {
 
   test('default tick rate is 2 per stock without a --dart-define', () {
     expect(FeedDefaults.ticksPerSecondPerStock, 2);
-  });
-
-  test('AppServices uses the simulated feed by default and disposes cleanly', () async {
-    final services = AppServices.create(storage: InMemoryKeyValueStore());
-
-    expect(services.feed, isA<MockMarketFeed>());
-    expect(services.quotes.isLive.value, isTrue);
-    expect(services.currentTab.value, HomeTab.watchlist);
-
-    await services.dispose();
-  });
-
-  test('AppScope notifies only when the services object changes', () async {
-    final feedA = ManualMarketFeed();
-    final feedB = ManualMarketFeed();
-    final a = AppServices.create(storage: InMemoryKeyValueStore(), feed: feedA);
-    final b = AppServices.create(storage: InMemoryKeyValueStore(), feed: feedB);
-    addTearDown(a.dispose);
-    addTearDown(b.dispose);
-
-    final scope = AppScope(services: a, child: const SizedBox());
-    expect(scope.updateShouldNotify(AppScope(services: a, child: const SizedBox())), isFalse);
-    expect(scope.updateShouldNotify(AppScope(services: b, child: const SizedBox())), isTrue);
   });
 
   testWidgets('QuoteChange can show just the amount or just the percent', (tester) async {

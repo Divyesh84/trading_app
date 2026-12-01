@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/app/app_services.dart';
-import 'package:trading_app/core/storage/key_value_store.dart';
+import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/features/market/presentation/market_screen.dart';
 import 'package:trading_app/features/trading/data/portfolio_repository.dart';
 import 'package:trading_app/features/trading/domain/order.dart';

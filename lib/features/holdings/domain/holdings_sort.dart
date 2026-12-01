@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:trading_app/core/money/money.dart';
+import 'package:trading_app/core/shared/entities/money.dart';
 import 'package:trading_app/features/trading/domain/holding.dart';
 
 enum HoldingsSortField {

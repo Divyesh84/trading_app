@@ -2,12 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/app/app_scope.dart';
 import 'package:trading_app/app/app_services.dart';
-import 'package:trading_app/core/money/money_format.dart';
+import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
-import 'package:trading_app/core/util/time_format.dart';
-import 'package:trading_app/core/widgets/empty_state.dart';
-import 'package:trading_app/core/widgets/sheet_layout.dart';
+import 'package:trading_app/core/utils/time_format.dart';
+import 'package:trading_app/core/shared/widgets/empty_state.dart';
+import 'package:trading_app/core/shared/widgets/sheet_layout.dart';
 import 'package:trading_app/features/market/presentation/widgets/feed_status_button.dart';
 import 'package:trading_app/features/trading/domain/order.dart';
 import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:trading_app/core/money/money.dart';
+import 'package:trading_app/core/shared/entities/money.dart';
 import 'package:trading_app/features/holdings/domain/holdings_sort.dart';
 import 'package:trading_app/features/holdings/domain/portfolio_summary.dart';
 import 'package:trading_app/features/trading/domain/holding.dart';

@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:trading_app/app/app_services.dart';
 import 'package:trading_app/app/trading_app.dart';
-import 'package:trading_app/core/money/money.dart';
-import 'package:trading_app/core/storage/key_value_store.dart';
+import 'package:trading_app/core/injector/injector.dart';
+import 'package:trading_app/core/injector/injector_instance.dart';
+import 'package:trading_app/core/shared/entities/money.dart';
+import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
 
 import 'manual_market_feed.dart';
@@ -30,11 +32,22 @@ Future<TestApp> pumpTradingApp(
   addTearDown(tester.view.reset);
   final store = storage ?? InMemoryKeyValueStore();
   final feed = ManualMarketFeed();
-  final services = AppServices.create(storage: store, feed: feed);
+  // A "restart" registers everything again. The previous app's objects are
+  // dropped without disposing, as they would be when the process ends.
+  await resetDependencies();
+  configureDependencies(storage: store, feed: feed);
+  final services = getIt<AppServices>();
   // A fresh key guarantees a fresh app state when a test "restarts".
   await tester.pumpWidget(TradingApp(key: UniqueKey(), services: services));
   await tester.pump();
   return TestApp(services, feed, store);
+}
+
+/// Clears the injector, now and again when the current test ends, so no
+/// test sees another test's objects.
+Future<void> resetDependencies() async {
+  await getIt.reset(dispose: false);
+  addTearDown(() => getIt.reset(dispose: false));
 }
 
 Future<void> goToTab(WidgetTester tester, String label) async {

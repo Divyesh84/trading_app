@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:trading_app/core/money/money.dart';
-import 'package:trading_app/core/storage/key_value_store.dart';
+import 'package:trading_app/core/shared/entities/money.dart';
+import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/features/market/application/quote_store.dart';
 import 'package:trading_app/features/market/domain/stock.dart';
 import 'package:trading_app/features/trading/application/portfolio_controller.dart';

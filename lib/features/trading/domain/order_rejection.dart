@@ -1,5 +1,5 @@
-import 'package:trading_app/core/money/money.dart';
-import 'package:trading_app/core/money/money_format.dart';
+import 'package:trading_app/core/shared/entities/money.dart';
+import 'package:trading_app/core/utils/money_format.dart';
 
 /// Why an order can't be placed. [message] is shown to the user as-is.
 sealed class OrderRejection implements Exception {

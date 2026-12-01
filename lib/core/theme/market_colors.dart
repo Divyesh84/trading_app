@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/core/money/money.dart';
+import 'package:trading_app/core/shared/entities/money.dart';
 
 /// Trading colours, provided through the theme so light and dark modes
 /// each get values with enough contrast against their surfaces.

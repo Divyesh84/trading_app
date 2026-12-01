@@ -1,4 +1,4 @@
-import 'package:trading_app/core/money/money_format.dart';
+import 'package:trading_app/core/utils/money_format.dart';
 
 abstract final class OrderLimits {
   /// Largest quantity accepted in a single order (a freeze-quantity style

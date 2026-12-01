@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/app/app_services.dart';
 import 'package:trading_app/app/trading_app.dart';
-import 'package:trading_app/core/storage/key_value_store.dart';
+import 'package:trading_app/core/injector/injector.dart';
+import 'package:trading_app/core/injector/injector_instance.dart';
+import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/features/market/data/mock_market_feed.dart';
 import 'package:trading_app/features/market/domain/stock.dart';
 import 'package:trading_app/features/trading/domain/order.dart';
@@ -102,7 +104,9 @@ void main() {
       ticksPerSecondPerStock: 2,
       random: Random(7),
     );
-    final services = AppServices.create(storage: InMemoryKeyValueStore(), feed: feed);
+    await resetDependencies();
+    configureDependencies(storage: InMemoryKeyValueStore(), feed: feed);
+    final services = getIt<AppServices>();
     await tester.pumpWidget(TradingApp(services: services));
     await tester.pump();
 

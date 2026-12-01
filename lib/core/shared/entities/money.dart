@@ -1,6 +1,6 @@
-import 'package:flutter/foundation.dart';
+import 'package:equatable/equatable.dart';
 
-import 'package:trading_app/core/money/money_format.dart';
+import 'package:trading_app/core/utils/money_format.dart';
 
 /// An exact amount of Indian rupees, stored as a whole number of paise.
 ///
@@ -9,8 +9,7 @@ import 'package:trading_app/core/money/money_format.dart';
 /// `₹0.10 + ₹0.20` is exactly `₹0.30`, and a total always equals the sum of
 /// its parts. The only place rounding happens is division ([divideRounded],
 /// [scaled]), which rounds once, half away from zero, to the nearest paisa.
-@immutable
-class Money implements Comparable<Money> {
+class Money extends Equatable implements Comparable<Money> {
   const Money.paise(this.paise);
 
   /// Whole rupees, e.g. `Money.rupees(1500)` is ₹1,500.00.
@@ -70,10 +69,7 @@ class Money implements Comparable<Money> {
   int compareTo(Money other) => paise.compareTo(other.paise);
 
   @override
-  bool operator ==(Object other) => other is Money && other.paise == paise;
-
-  @override
-  int get hashCode => paise.hashCode;
+  List<Object> get props => [paise];
 
   @override
   String toString() => MoneyFormat.format(this);

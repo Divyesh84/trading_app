@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/core/money/money.dart';
-import 'package:trading_app/core/money/money_format.dart';
+import 'package:trading_app/core/shared/entities/money.dart';
+import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
 import 'package:trading_app/features/market/domain/quote.dart';

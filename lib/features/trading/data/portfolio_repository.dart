@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import 'package:trading_app/core/storage/key_value_store.dart';
+import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/features/trading/domain/portfolio.dart';
 
 /// Persists the wallet, holdings and order history as a single JSON

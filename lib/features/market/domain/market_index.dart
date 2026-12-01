@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:trading_app/core/money/money.dart';
-import 'package:trading_app/core/money/percent.dart';
+import 'package:trading_app/core/shared/entities/money.dart';
+import 'package:trading_app/core/shared/entities/percent.dart';
 
 /// A simulated, equal-weighted index over some of the app's instruments,
 /// shown in the header strip the way broker apps show NIFTY and SENSEX.

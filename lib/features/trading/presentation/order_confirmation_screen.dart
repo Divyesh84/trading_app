@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/app/app_scope.dart';
 import 'package:trading_app/app/app_services.dart';
-import 'package:trading_app/core/money/money_format.dart';
+import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
-import 'package:trading_app/core/util/time_format.dart';
+import 'package:trading_app/core/utils/time_format.dart';
 import 'package:trading_app/features/trading/domain/order.dart';
 
 /// Shown after a successful order: what filled, at what price, and the

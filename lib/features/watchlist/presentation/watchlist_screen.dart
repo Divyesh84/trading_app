@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/app/app_scope.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
-import 'package:trading_app/core/widgets/empty_state.dart';
-import 'package:trading_app/core/widgets/sheet_layout.dart';
+import 'package:trading_app/core/shared/widgets/empty_state.dart';
+import 'package:trading_app/core/shared/widgets/sheet_layout.dart';
 import 'package:trading_app/features/market/domain/stock.dart';
 import 'package:trading_app/features/market/presentation/widgets/feed_status_button.dart';
 import 'package:trading_app/features/market/presentation/widgets/market_index_strip.dart';

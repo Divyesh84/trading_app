@@ -1,5 +1,5 @@
-import 'package:trading_app/core/money/money.dart';
-import 'package:trading_app/core/money/percent.dart';
+import 'package:trading_app/core/shared/entities/money.dart';
+import 'package:trading_app/core/shared/entities/percent.dart';
 
 /// Formatting for amounts, percentages and quantities, using Indian digit
 /// grouping (₹12,34,567.89). Works directly on integer paise, so formatting

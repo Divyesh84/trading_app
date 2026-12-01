@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/app/app_scope.dart';
-import 'package:trading_app/core/money/money_format.dart';
+import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
 import 'package:trading_app/features/market/data/mock_market_feed.dart';
 import 'package:trading_app/features/trading/domain/portfolio.dart';

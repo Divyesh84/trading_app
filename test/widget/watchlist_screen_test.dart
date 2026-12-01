@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:trading_app/core/storage/key_value_store.dart';
+import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
 
 import '../support/app_harness.dart';
