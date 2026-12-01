@@ -7,6 +7,8 @@ A simulated equity trading app for 10 NSE stocks with:
 3. **Buy/Sell ticket**: market orders against an in-memory wallet, with live LTP, live order value and inline validation. The floating **Trade** button on every tab opens a blank ticket where you pick the stock; tapping a stock row opens it pre-filled (and the stock can still be changed).
 4. **Holdings**: live P&L per position and in aggregate, sortable, with exact totals.
 
+**Test coverage: 99.7% of lines** across unit and widget tests (see [Tests and coverage](#tests-and-coverage)).
+
 > Walkthrough video: _add link here_
 
 ---
@@ -43,6 +45,20 @@ The rate can also be changed while the app runs: tap the **LIVE** chip in any ap
 | Tick rate 0.5 to 50 per stock | 5/s per stock = 50 ticks/s overall (the stress level in the brief); 50/s per stock = 500 ticks/s. Shows the measured rate. |
 | Performance overlay | Frame-time graphs, to check for jank under load (not on web). |
 | Reset account | Wallet back to ₹10,00,000; clears holdings and orders. |
+
+### Tests and coverage
+
+**Line coverage: 99.7%** (`flutter test --coverage`). To reproduce the HTML report:
+
+```bash
+flutter test --coverage
+genhtml coverage/lcov.info -o coverage/html   # genhtml comes with lcov (brew install lcov)
+open coverage/html/index.html
+```
+
+* **Unit tests** (`test/core`, `test/features`) cover money and percent arithmetic, order validation and execution, holdings sorting and totals, the quote store's per-frame batching, the mock feed, persistence (including corrupt saves and failed writes) and the watchlist controller.
+* **Widget tests** (`test/widget`) run the whole app against a hand-driven feed (`test/support/manual_market_feed.dart`) and in-memory storage. They cover every tab, the order ticket and confirmation screens (including save failures), watchlist management (search & add, undo, drag reorder, the 10-list limit), the debug feed sheet, and pausing the feed while the app is in the background.
+* The handful of uncovered lines are the platform storage plugin's own failure branches, which can't be triggered without mocking the plugin, and one defensive code path in the holdings list.
 
 ---
 

@@ -130,8 +130,18 @@ class _OrderTile extends StatelessWidget {
                 _Tag(label: order.side.label, color: sideColor),
                 const SizedBox(width: 8),
                 Text('Qty. ${MoneyFormat.quantity(order.quantity)}', style: muted),
-                const Spacer(),
-                Text('${TimeFormat.time(order.placedAt)} · ${TimeFormat.date(order.placedAt)}', style: muted),
+                const SizedBox(width: 12),
+                // The timestamp gives way on narrow screens / large text
+                // instead of overflowing the row.
+                Expanded(
+                  child: Text(
+                    '${TimeFormat.time(order.placedAt)} · ${TimeFormat.date(order.placedAt)}',
+                    style: muted,
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 6),

@@ -44,4 +44,7 @@ class ManualMarketFeed implements MarketDataFeed {
   }
 
   void pushPrice(String symbol, String rupees) => push(symbol, Money.parse(rupees));
+
+  /// Simulates a broken connection: the stream delivers an error event.
+  void pushError(Object error) => _ticks.addError(error);
 }
