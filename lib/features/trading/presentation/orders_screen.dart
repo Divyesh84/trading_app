@@ -7,6 +7,7 @@ import 'package:trading_app/core/theme/market_colors.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
 import 'package:trading_app/core/util/time_format.dart';
 import 'package:trading_app/core/widgets/empty_state.dart';
+import 'package:trading_app/core/widgets/sheet_layout.dart';
 import 'package:trading_app/features/market/presentation/widgets/feed_status_button.dart';
 import 'package:trading_app/features/trading/domain/order.dart';
 import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
@@ -30,63 +31,66 @@ class OrdersScreen extends StatelessWidget {
             title: const Text('Orders'),
             actions: const [FeedStatusButton(), SizedBox(width: 4)],
           ),
-          body: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    child: Row(
-                      children: [
-                        Icon(Icons.account_balance_wallet_outlined, size: 20, color: muted),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Available balance',
-                            style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                          ),
-                        ),
-                        Text(
-                          MoneyFormat.format(portfolio.cash),
-                          key: const Key('wallet-balance'),
-                          style: theme.textTheme.titleMedium.tabular.copyWith(fontWeight: FontWeight.w600),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              if (orders.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          body: SheetLayout(
+            header: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+              child: Card(
+                // White panel on the tinted page header.
+                color: theme.colorScheme.surface,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   child: Row(
                     children: [
+                      Icon(Icons.account_balance_wallet_outlined, size: 20, color: muted),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Available balance',
+                          style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                        ),
+                      ),
                       Text(
-                        'Executed orders (${orders.length})',
-                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                        MoneyFormat.format(portfolio.cash),
+                        key: const Key('wallet-balance'),
+                        style: theme.textTheme.titleMedium.tabular.copyWith(fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
                 ),
-              const Divider(height: 1),
-              Expanded(
-                child: orders.isEmpty
-                    ? EmptyState(
-                        icon: Icons.receipt_long_outlined,
-                        title: 'No orders yet',
-                        message: 'Orders you place from the Buy/Sell ticket are listed here.',
-                        actionLabel: 'Browse markets',
-                        onAction: () => services.currentTab.value = HomeTab.market,
-                      )
-                    : ListView.separated(
-                        key: const PageStorageKey('orders-list'),
-                        itemCount: orders.length,
-                        separatorBuilder: (_, _) => const Divider(height: 1, indent: 16),
-                        itemBuilder: (context, index) => _OrderTile(order: orders[index]),
-                      ),
               ),
-            ],
+            ),
+            child: orders.isEmpty
+                ? EmptyState(
+                    icon: Icons.receipt_long_outlined,
+                    title: 'No orders yet',
+                    message: 'Orders you place from the Buy/Sell ticket are listed here.',
+                    actionLabel: 'Browse markets',
+                    onAction: () => services.currentTab.value = HomeTab.market,
+                  )
+                : Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+                        child: Row(
+                          children: [
+                            Text(
+                              'Executed orders (${orders.length})',
+                              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      Expanded(
+                        child: ListView.separated(
+                          key: const PageStorageKey('orders-list'),
+                          itemCount: orders.length,
+                          separatorBuilder: (_, _) => const Divider(height: 1, indent: 16),
+                          itemBuilder: (context, index) => _OrderTile(order: orders[index]),
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         );
       },

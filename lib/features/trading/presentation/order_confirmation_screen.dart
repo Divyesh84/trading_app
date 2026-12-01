@@ -27,6 +27,8 @@ class OrderConfirmationScreen extends StatelessWidget {
     final realized = order.realizedPnl;
 
     return Scaffold(
+      // A plain white page; the tinted header colour is for the main tabs.
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(title: const Text('Order executed')),
       body: ListView(
         padding: const EdgeInsets.all(24),

@@ -5,6 +5,7 @@ import 'package:trading_app/app/app_scope.dart';
 import 'package:trading_app/core/money/money_format.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
+import 'package:trading_app/core/widgets/sheet_layout.dart';
 import 'package:trading_app/features/market/application/quote_store.dart';
 import 'package:trading_app/features/market/domain/quote.dart';
 import 'package:trading_app/features/market/domain/stock.dart';
@@ -31,28 +32,31 @@ class MarketScreen extends StatelessWidget {
         title: const Text('Markets'),
         actions: const [FeedStatusButton(), SizedBox(width: 4)],
       ),
-      body: CustomScrollView(
-        key: const PageStorageKey<String>('market-scroll'),
-        slivers: [
-          SliverToBoxAdapter(child: MarketIndexCards(quotes: quotes)),
-          SliverToBoxAdapter(child: MarketBreadthCard(quotes: quotes)),
-          SliverToBoxAdapter(child: TopMoversCard(quotes: quotes)),
-          SliverToBoxAdapter(
-            child: _SectionLabel(
-              title: 'ALL STOCKS',
-              trailing: '${StockUniverse.all.length} · NSE',
+      body: SheetLayout(
+        header: MarketIndexCards(quotes: quotes),
+        child: CustomScrollView(
+          key: const PageStorageKey<String>('market-scroll'),
+          slivers: [
+            const SliverToBoxAdapter(child: SizedBox(height: 4)),
+            SliverToBoxAdapter(child: MarketBreadthCard(quotes: quotes)),
+            SliverToBoxAdapter(child: TopMoversCard(quotes: quotes)),
+            SliverToBoxAdapter(
+              child: _SectionLabel(
+                title: 'ALL STOCKS',
+                trailing: '${StockUniverse.all.length} · NSE',
+              ),
             ),
-          ),
-          SliverList.separated(
-            itemCount: StockUniverse.all.length,
-            separatorBuilder: (_, _) => const Divider(height: 1, indent: 16, endIndent: 16),
-            itemBuilder: (context, index) {
-              final symbol = StockUniverse.all[index].symbol;
-              return MarketRow(key: ValueKey(symbol), symbol: symbol);
-            },
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 24)),
-        ],
+            SliverList.separated(
+              itemCount: StockUniverse.all.length,
+              separatorBuilder: (_, _) => const Divider(height: 1, indent: 16, endIndent: 16),
+              itemBuilder: (context, index) {
+                final symbol = StockUniverse.all[index].symbol;
+                return MarketRow(key: ValueKey(symbol), symbol: symbol);
+              },
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+          ],
+        ),
       ),
     );
   }

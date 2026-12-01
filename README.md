@@ -137,7 +137,7 @@ The model runs in `double` internally, but what leaves the feed is always an exa
 
 ## UI notes for dense data
 
-The visual language follows the conventions of Indian broker apps (flat white or near-black surfaces, hairline dividers, one blue accent):
+The visual language follows the conventions of Indian broker apps. Each tab has a tinted header (title, tabs, search, summary cards) above a white sheet with rounded top corners that holds the list (`SheetLayout`). There are hairline dividers and a single blue accent:
 
 * **Watchlist:** simulated index strip at the top (`021 INDEX`, `021 BANK`: equal-weighted indices computed from the same feed), underline tabs per watchlist, a "Search & add" bar, and rows with the LTP coloured by the day's change over a neutral change line. A briefcase badge shows the quantity held.
 * **Markets:** an overview page: index cards, a market-breadth card, top gainers and losers, then every stock. Each row has a large neutral LTP (it flashes on ticks) with the change and change % together in one coloured pill (`▲ 20.50 · 1.38%`), so the price never competes with the numbers that describe it.

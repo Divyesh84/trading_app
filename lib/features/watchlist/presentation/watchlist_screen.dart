@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trading_app/app/app_scope.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
 import 'package:trading_app/core/widgets/empty_state.dart';
+import 'package:trading_app/core/widgets/sheet_layout.dart';
 import 'package:trading_app/features/market/domain/stock.dart';
 import 'package:trading_app/features/market/presentation/widgets/feed_status_button.dart';
 import 'package:trading_app/features/market/presentation/widgets/market_index_strip.dart';
@@ -38,36 +39,37 @@ class WatchlistScreen extends StatelessWidget {
               const SizedBox(width: 4),
             ],
           ),
-          body: Column(
-            children: [
-              MarketIndexStrip(quotes: services.quotes),
-              _WatchlistTabs(controller: controller),
-              if (selected != null)
-                _SearchAddBar(
-                  count: selected.symbols.length,
-                  onTap: () => _editStocks(context, controller, selected),
+          body: SheetLayout(
+            header: Column(
+              children: [
+                MarketIndexStrip(quotes: services.quotes),
+                _WatchlistTabs(controller: controller),
+              ],
+            ),
+            floating: selected == null
+                ? null
+                : _SearchAddBar(
+                    count: selected.symbols.length,
+                    onTap: () => _editStocks(context, controller, selected),
+                  ),
+            child: switch (selected) {
+              null => EmptyState(
+                  icon: Icons.bookmark_border,
+                  title: 'No watchlists',
+                  message: 'Create a watchlist to track stocks you care about.',
+                  actionLabel: 'Create watchlist',
+                  onAction: () => createWatchlist(context, controller),
                 ),
-              Expanded(
-                child: switch (selected) {
-                  null => EmptyState(
-                      icon: Icons.bookmark_border,
-                      title: 'No watchlists',
-                      message: 'Create a watchlist to track stocks you care about.',
-                      actionLabel: 'Create watchlist',
-                      onAction: () => createWatchlist(context, controller),
-                    ),
-                  Watchlist watchlist when watchlist.isEmpty => EmptyState(
-                      key: const Key('empty-watchlist'),
-                      icon: Icons.playlist_add,
-                      title: '"${watchlist.name}" is empty',
-                      message: 'Search and add stocks to see their live prices here.',
-                      actionLabel: 'Add stocks',
-                      onAction: () => _editStocks(context, controller, watchlist),
-                    ),
-                  Watchlist watchlist => _WatchlistBody(controller: controller, watchlist: watchlist),
-                },
-              ),
-            ],
+              Watchlist watchlist when watchlist.isEmpty => EmptyState(
+                  key: const Key('empty-watchlist'),
+                  icon: Icons.playlist_add,
+                  title: '"${watchlist.name}" is empty',
+                  message: 'Search and add stocks to see their live prices here.',
+                  actionLabel: 'Add stocks',
+                  onAction: () => _editStocks(context, controller, watchlist),
+                ),
+              Watchlist watchlist => _WatchlistBody(controller: controller, watchlist: watchlist),
+            },
           ),
         );
       },
@@ -94,10 +96,8 @@ class _WatchlistTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final selectedId = controller.selected?.id;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: theme.colorScheme.outlineVariant, width: 0.6)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
       child: SizedBox(
         height: 46,
         child: Row(
@@ -193,16 +193,18 @@ class _SearchAddBar extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
       child: Material(
-        color: theme.colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(8),
+        color: theme.colorScheme.surface,
+        elevation: 2,
+        shadowColor: Colors.black.withValues(alpha: 0.25),
+        borderRadius: BorderRadius.circular(10),
         child: InkWell(
           key: const Key('search-add'),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             child: Row(
               children: [
                 Icon(Icons.search, size: 20, color: muted),

@@ -161,6 +161,8 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
         );
 
     return Scaffold(
+      // A plain white page; the tinted header colour is for the main tabs.
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
         backgroundColor: sideColor,
         foregroundColor: onSide,

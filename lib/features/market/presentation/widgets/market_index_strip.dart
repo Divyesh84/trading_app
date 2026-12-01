@@ -16,28 +16,25 @@ class MarketIndexStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final border = Theme.of(context).colorScheme.outlineVariant;
-    return DecoratedBox(
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: border, width: 0.6))),
-      child: RepaintBoundary(
-        child: ValueListenableBuilder<int>(
-          valueListenable: quotes.revision,
-          builder: (context, _, _) => IntrinsicHeight(
-            child: Row(
-              children: [
-                for (final (i, index) in MarketIndex.all.indexed) ...[
-                  if (i > 0) VerticalDivider(width: 1, thickness: 0.6, color: border),
-                  Expanded(
-                    child: _IndexCell(
-                      name: index.name,
-                      level: index.levelOf(
-                        ltpOf: (s) => quotes.displayed(s).ltp,
-                        previousCloseOf: (s) => quotes.displayed(s).previousClose,
-                      ),
+    return RepaintBoundary(
+      child: ValueListenableBuilder<int>(
+        valueListenable: quotes.revision,
+        builder: (context, _, _) => IntrinsicHeight(
+          child: Row(
+            children: [
+              for (final (i, index) in MarketIndex.all.indexed) ...[
+                if (i > 0) VerticalDivider(width: 1, thickness: 0.6, color: border),
+                Expanded(
+                  child: _IndexCell(
+                    name: index.name,
+                    level: index.levelOf(
+                      ltpOf: (s) => quotes.displayed(s).ltp,
+                      previousCloseOf: (s) => quotes.displayed(s).previousClose,
                     ),
                   ),
-                ],
+                ),
               ],
-            ),
+            ],
           ),
         ),
       ),
@@ -100,7 +97,7 @@ class MarketIndexCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
       child: RepaintBoundary(
         child: ValueListenableBuilder<int>(
           valueListenable: quotes.revision,
@@ -138,6 +135,8 @@ class _IndexCard extends StatelessWidget {
     final change = Money.paise(level.changeHundredths); // hundredths format like paise
     final color = MarketColors.of(context).forAmount(change);
     return Card(
+      // White panel on the tinted page header.
+      color: theme.colorScheme.surface,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         child: Column(

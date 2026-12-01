@@ -9,6 +9,7 @@ import 'package:trading_app/core/money/percent.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
 import 'package:trading_app/core/widgets/empty_state.dart';
+import 'package:trading_app/core/widgets/sheet_layout.dart';
 import 'package:trading_app/features/holdings/domain/holdings_sort.dart';
 import 'package:trading_app/features/holdings/domain/portfolio_summary.dart';
 import 'package:trading_app/features/market/application/quote_store.dart';
@@ -44,40 +45,38 @@ class _HoldingsScreenState extends State<HoldingsScreen> {
             title: const Text('Holdings'),
             actions: const [FeedStatusButton(), SizedBox(width: 4)],
           ),
-          body: Column(
-            children: [
-              HoldingsSummaryCard(
-                quotes: services.quotes,
-                holdings: holdings,
-                cash: portfolio.cash,
-              ),
-              if (holdings.isEmpty)
-                Expanded(
-                  child: EmptyState(
+          body: SheetLayout(
+            header: HoldingsSummaryCard(
+              quotes: services.quotes,
+              holdings: holdings,
+              cash: portfolio.cash,
+            ),
+            child: holdings.isEmpty
+                ? EmptyState(
                     icon: Icons.work_outline,
                     title: 'No holdings yet',
                     message: 'Buy a stock from your watchlist or the market overview '
                         'and it will appear here with live P&L.',
                     actionLabel: 'Go to watchlist',
                     onAction: () => services.currentTab.value = HomeTab.watchlist,
+                  )
+                : Column(
+                    children: [
+                      _SortBar(
+                        count: holdings.length,
+                        sort: _sort,
+                        onChanged: (sort) => setState(() => _sort = sort),
+                      ),
+                      const Divider(height: 1),
+                      Expanded(
+                        child: HoldingsList(
+                          quotes: services.quotes,
+                          holdings: holdings,
+                          sort: _sort,
+                        ),
+                      ),
+                    ],
                   ),
-                )
-              else ...[
-                _SortBar(
-                  count: holdings.length,
-                  sort: _sort,
-                  onChanged: (sort) => setState(() => _sort = sort),
-                ),
-                const Divider(height: 1),
-                Expanded(
-                  child: HoldingsList(
-                    quotes: services.quotes,
-                    holdings: holdings,
-                    sort: _sort,
-                  ),
-                ),
-              ],
-            ],
           ),
         );
       },
@@ -107,8 +106,10 @@ class HoldingsSummaryCard extends StatelessWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
       child: Card(
+        // White panel on the tinted page header.
+        color: theme.colorScheme.surface,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
           child: ValueListenableBuilder<int>(
@@ -262,7 +263,7 @@ class _SortBar extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 4, 0),
+      padding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
       child: Row(
         children: [
           Expanded(
