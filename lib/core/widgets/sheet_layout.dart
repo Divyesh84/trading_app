@@ -44,7 +44,7 @@ class SheetLayout extends StatelessWidget {
 
     return Column(
       children: [
-        if (header != null) header,
+        ?header,
         Expanded(
           child: Stack(
             fit: StackFit.expand,
