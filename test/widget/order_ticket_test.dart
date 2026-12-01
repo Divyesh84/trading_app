@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:trading_app/core/shared/entities/money.dart';
-import 'package:trading_app/features/trading/domain/order.dart';
-import 'package:trading_app/features/trading/domain/portfolio.dart';
+import 'package:trading_app/features/trading/domain/entities/order.dart';
+import 'package:trading_app/features/trading/domain/entities/portfolio.dart';
 import 'package:trading_app/features/trading/presentation/order_confirmation_screen.dart';
 import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
 
@@ -87,7 +87,7 @@ void main() {
     expect(find.byType(OrderConfirmationScreen), findsOneWidget);
     expect(find.text('Bought 7 INFY'), findsOneWidget);
 
-    final portfolio = app.services.portfolio.portfolio;
+    final portfolio = app.portfolio.current;
     expect(portfolio.cash, Portfolio.initialCash - Money.parse('10677.45'));
     expect(portfolio.holdings['INFY']!.quantity, 7);
     expect(portfolio.holdings['INFY']!.averageCost, Money.parse('1525.35'));
@@ -96,7 +96,7 @@ void main() {
 
   testWidgets('a sell for more than is held is blocked', (tester) async {
     final app = await pumpTradingApp(tester);
-    await app.services.portfolio.placeMarketOrder(symbol: 'ITC', side: OrderSide.buy, quantity: 5);
+    await app.portfolio.placeMarketOrder(symbol: 'ITC', side: OrderSide.buy, quantity: 5);
 
     final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
     unawaited(navigator.push(MaterialPageRoute<void>(

@@ -10,8 +10,8 @@ import 'package:trading_app/core/injector/injector_instance.dart';
 import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/features/market/data/datasource/mock_market_feed_datasource.dart';
 import 'package:trading_app/features/market/domain/entities/stock.dart';
-import 'package:trading_app/features/trading/domain/order.dart';
-import 'package:trading_app/features/trading/domain/portfolio.dart';
+import 'package:trading_app/features/trading/domain/entities/order.dart';
+import 'package:trading_app/features/trading/domain/entities/portfolio.dart';
 
 import '../support/app_harness.dart';
 
@@ -58,7 +58,7 @@ void main() {
 
   testWidgets('reset account asks first, then restores the starting wallet', (tester) async {
     final app = await pumpTradingApp(tester);
-    await app.services.portfolio.placeMarketOrder(symbol: 'ITC', side: OrderSide.buy, quantity: 10);
+    await app.portfolio.placeMarketOrder(symbol: 'ITC', side: OrderSide.buy, quantity: 10);
     await openFeedSettings(tester);
 
     await tester.tap(find.text('Reset account'));
@@ -66,14 +66,14 @@ void main() {
     expect(find.text('Reset account?'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    expect(app.services.portfolio.portfolio.holdings, isNotEmpty, reason: 'cancel changes nothing');
+    expect(app.portfolio.current.holdings, isNotEmpty, reason: 'cancel changes nothing');
 
     await tester.tap(find.text('Reset account'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Reset'));
     await tester.pumpAndSettle();
 
-    final portfolio = app.services.portfolio.portfolio;
+    final portfolio = app.portfolio.current;
     expect(portfolio.cash, Portfolio.initialCash);
     expect(portfolio.holdings, isEmpty);
     expect(portfolio.orders, isEmpty);
@@ -82,7 +82,7 @@ void main() {
 
   testWidgets('a reset that cannot be saved is reported and changes nothing', (tester) async {
     final app = await pumpTradingApp(tester);
-    await app.services.portfolio.placeMarketOrder(symbol: 'ITC', side: OrderSide.buy, quantity: 10);
+    await app.portfolio.placeMarketOrder(symbol: 'ITC', side: OrderSide.buy, quantity: 10);
     await openFeedSettings(tester);
     app.storage.failWrites = true;
 
@@ -92,7 +92,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not reset'), findsOneWidget);
-    expect(app.services.portfolio.portfolio.holdings, isNotEmpty);
+    expect(app.portfolio.current.holdings, isNotEmpty);
   });
 
   testWidgets('with the simulated feed the tick rate can be changed and is measured', (tester) async {

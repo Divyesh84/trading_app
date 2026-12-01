@@ -1,11 +1,13 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:trading_app/app/app_scope.dart';
 import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/features/market/domain/entities/stock.dart';
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_builder.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_change.dart';
+import 'package:trading_app/features/trading/domain/entities/portfolio.dart';
+import 'package:trading_app/features/trading/presentation/bloc/portfolio_bloc.dart';
 
 /// A watchlist row in the broker-app style: symbol over exchange and name
 /// on the left; LTP (coloured by the day's change) over the change line on
@@ -121,7 +123,7 @@ class ExchangeTag extends StatelessWidget {
 }
 
 /// Briefcase + quantity when the stock is in the portfolio. Rebuilds only
-/// when an order fills, never on price ticks.
+/// when the quantity held of this stock changes, never on price ticks.
 class _HeldBadge extends StatelessWidget {
   const _HeldBadge({required this.symbol});
 
@@ -129,11 +131,9 @@ class _HeldBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final portfolio = AppScope.of(context).portfolio;
-    return ListenableBuilder(
-      listenable: portfolio,
-      builder: (context, _) {
-        final held = portfolio.portfolio.heldQuantity(symbol);
+    return BlocSelector<PortfolioBloc, Portfolio, int>(
+      selector: (portfolio) => portfolio.heldQuantity(symbol),
+      builder: (context, held) {
         if (held == 0) return const SizedBox.shrink();
         final color = Theme.of(context).colorScheme.primary;
         return Padding(

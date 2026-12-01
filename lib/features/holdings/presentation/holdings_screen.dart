@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/app/app_scope.dart';
 import 'package:trading_app/app/app_services.dart';
+import 'package:trading_app/core/injector/injector_instance.dart';
 import 'package:trading_app/core/shared/entities/money.dart';
 import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/core/shared/entities/percent.dart';
@@ -11,71 +12,65 @@ import 'package:trading_app/core/theme/market_colors.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
 import 'package:trading_app/core/shared/widgets/empty_state.dart';
 import 'package:trading_app/core/shared/widgets/sheet_layout.dart';
-import 'package:trading_app/features/holdings/domain/holdings_sort.dart';
-import 'package:trading_app/features/holdings/domain/portfolio_summary.dart';
+import 'package:trading_app/features/holdings/domain/entities/holdings_sort.dart';
+import 'package:trading_app/features/holdings/domain/entities/portfolio_summary.dart';
+import 'package:trading_app/features/holdings/presentation/bloc/holdings_sort_cubit.dart';
 import 'package:trading_app/features/market/domain/entities/market_snapshot.dart';
 import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
 import 'package:trading_app/features/market/presentation/widgets/feed_status_button.dart';
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_builder.dart';
-import 'package:trading_app/features/trading/domain/holding.dart';
+import 'package:trading_app/features/trading/domain/entities/holding.dart';
+import 'package:trading_app/features/trading/domain/entities/portfolio.dart';
+import 'package:trading_app/features/trading/presentation/bloc/portfolio_bloc.dart';
 import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
 import 'package:trading_app/features/trading/presentation/widgets/trade_fab.dart';
 
 /// Portfolio view: live totals at the top, then every position with live
 /// LTP and P&L, sortable by P&L, symbol or current value.
-class HoldingsScreen extends StatefulWidget {
+class HoldingsScreen extends StatelessWidget {
   const HoldingsScreen({super.key});
-
-  @override
-  State<HoldingsScreen> createState() => _HoldingsScreenState();
-}
-
-class _HoldingsScreenState extends State<HoldingsScreen> {
-  HoldingsSort _sort = HoldingsSort.initial;
 
   @override
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
-    // Rebuilds when holdings change (an order fills), not on price ticks.
-    return ListenableBuilder(
-      listenable: services.portfolio,
-      builder: (context, _) {
-        final portfolio = services.portfolio.portfolio;
-        final holdings = portfolio.holdings.values.toList(growable: false);
-        return Scaffold(
-          appBar: AppBar(
-            title: const Text('Holdings'),
-            actions: const [FeedStatusButton(), SizedBox(width: 4)],
-          ),
-          floatingActionButton: const TradeFab(),
-          body: SheetLayout(
-            header: HoldingsSummaryCard(holdings: holdings, cash: portfolio.cash),
-            child: holdings.isEmpty
-                ? EmptyState(
-                    icon: Icons.work_outline,
-                    title: 'No holdings yet',
-                    message: 'Buy a stock from your watchlist or the market overview '
-                        'and it will appear here with live P&L.',
-                    actionLabel: 'Go to watchlist',
-                    onAction: () => services.currentTab.value = HomeTab.watchlist,
-                  )
-                : Column(
-                    children: [
-                      _SortBar(
-                        count: holdings.length,
-                        sort: _sort,
-                        onChanged: (sort) => setState(() => _sort = sort),
+    return BlocProvider(
+      create: (_) => getIt<HoldingsSortCubit>(),
+      // Rebuilds when an order fills, not on price ticks: the summary and
+      // rows follow prices themselves.
+      child: BlocBuilder<PortfolioBloc, Portfolio>(
+        builder: (context, portfolio) {
+          final holdings = portfolio.holdings.values.toList(growable: false);
+          return Scaffold(
+            appBar: AppBar(
+              title: const Text('Holdings'),
+              actions: const [FeedStatusButton(), SizedBox(width: 4)],
+            ),
+            floatingActionButton: const TradeFab(),
+            body: SheetLayout(
+              header: HoldingsSummaryCard(holdings: holdings, cash: portfolio.cash),
+              child: holdings.isEmpty
+                  ? EmptyState(
+                      icon: Icons.work_outline,
+                      title: 'No holdings yet',
+                      message: 'Buy a stock from your watchlist or the market overview '
+                          'and it will appear here with live P&L.',
+                      actionLabel: 'Go to watchlist',
+                      onAction: () => services.currentTab.value = HomeTab.watchlist,
+                    )
+                  : BlocBuilder<HoldingsSortCubit, HoldingsSort>(
+                      builder: (context, sort) => Column(
+                        children: [
+                          _SortBar(count: holdings.length, sort: sort),
+                          const Divider(height: 1),
+                          Expanded(child: HoldingsList(holdings: holdings, sort: sort)),
+                        ],
                       ),
-                      const Divider(height: 1),
-                      Expanded(
-                        child: HoldingsList(holdings: holdings, sort: _sort),
-                      ),
-                    ],
-                  ),
-          ),
-        );
-      },
+                    ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -245,11 +240,10 @@ class _Figure extends StatelessWidget {
 }
 
 class _SortBar extends StatelessWidget {
-  const _SortBar({required this.count, required this.sort, required this.onChanged});
+  const _SortBar({required this.count, required this.sort});
 
   final int count;
   final HoldingsSort sort;
-  final ValueChanged<HoldingsSort> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -269,7 +263,7 @@ class _SortBar extends StatelessWidget {
             key: const Key('sort-field'),
             tooltip: 'Sort by',
             initialValue: sort.field,
-            onSelected: (field) => onChanged(HoldingsSort.byField(field)),
+            onSelected: context.read<HoldingsSortCubit>().sortBy,
             itemBuilder: (_) => [
               for (final field in HoldingsSortField.values)
                 PopupMenuItem(value: field, child: Text(field.label)),
@@ -292,7 +286,7 @@ class _SortBar extends StatelessWidget {
           IconButton(
             key: const Key('sort-direction'),
             tooltip: sort.descending ? 'Descending' : 'Ascending',
-            onPressed: () => onChanged(sort.reversed()),
+            onPressed: context.read<HoldingsSortCubit>().reverse,
             icon: Icon(
               sort.descending ? Icons.arrow_downward : Icons.arrow_upward,
               size: 18,

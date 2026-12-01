@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:trading_app/features/trading/domain/order.dart';
+import 'package:trading_app/features/trading/domain/entities/order.dart';
 
 import 'support/app_harness.dart';
 
@@ -26,12 +26,13 @@ void main() {
     await goToTab(tester, 'Orders');
     expect(find.text('No orders yet'), findsOneWidget);
 
-    await app.services.portfolio.placeMarketOrder(
+    await app.portfolio.placeMarketOrder(
       symbol: 'ITC',
       side: OrderSide.buy,
       quantity: 3,
     );
-    await tester.pump();
+    // The new order reaches the screen through the portfolio bloc's stream.
+    await tester.pumpAndSettle();
 
     expect(find.text('No orders yet'), findsNothing);
     expect(find.text('ITC'), findsOneWidget);

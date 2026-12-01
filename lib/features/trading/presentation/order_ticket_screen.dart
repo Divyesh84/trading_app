@@ -1,33 +1,26 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 
-import 'package:trading_app/app/app_scope.dart';
-import 'package:trading_app/core/shared/entities/money.dart';
+import 'package:trading_app/core/injector/injector_instance.dart';
 import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
 import 'package:trading_app/core/shared/widgets/inline_message.dart';
-import 'package:trading_app/features/market/domain/entities/feed_status.dart';
 import 'package:trading_app/features/market/domain/entities/quote.dart';
 import 'package:trading_app/features/market/domain/entities/stock.dart';
-import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
 import 'package:trading_app/features/market/presentation/widgets/feed_status_button.dart';
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
-import 'package:trading_app/features/market/presentation/widgets/quote_builder.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_change.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_row.dart';
 import 'package:trading_app/features/market/presentation/widgets/stock_selector_sheet.dart';
-import 'package:trading_app/features/trading/application/portfolio_controller.dart';
-import 'package:trading_app/features/trading/domain/order.dart';
-import 'package:trading_app/features/trading/domain/order_rejection.dart';
-import 'package:trading_app/features/trading/domain/portfolio.dart';
-import 'package:trading_app/features/trading/domain/portfolio_engine.dart';
-import 'package:trading_app/features/trading/domain/quantity_input.dart';
+import 'package:trading_app/features/trading/domain/entities/order.dart';
+import 'package:trading_app/features/trading/presentation/bloc/order_ticket_bloc.dart';
 import 'package:trading_app/features/trading/presentation/order_confirmation_screen.dart';
+import 'package:trading_app/features/trading/presentation/ui_models/quantity_input.dart';
 
 /// Buy/Sell ticket for a simulated market order on one instrument.
 ///
@@ -36,11 +29,10 @@ import 'package:trading_app/features/trading/presentation/order_confirmation_scr
 /// starts blank and the stock is chosen in the form.
 ///
 /// The LTP, projected order value and every balance/holding check update
-/// live as prices tick. Validation runs on every change and is shown
-/// inline; submit is only enabled when the order would be accepted at the
-/// current price. The order itself fills at the LTP at the moment it is
-/// processed (see [PortfolioController.placeMarketOrder]).
-class OrderTicketScreen extends StatefulWidget {
+/// live as prices tick ([OrderTicketBloc]). Validation is shown inline, and
+/// submit is only enabled when the order would be accepted at the current
+/// price. The order itself fills at the LTP at the moment it is processed.
+class OrderTicketScreen extends StatelessWidget {
   const OrderTicketScreen({
     super.key,
     this.symbol,
@@ -64,15 +56,26 @@ class OrderTicketScreen extends StatefulWidget {
   }
 
   @override
-  State<OrderTicketScreen> createState() => _OrderTicketScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => getIt<OrderTicketBloc>(param1: OrderTicketParam(symbol: symbol, side: initialSide))
+        ..add(const WatchOrderTicketEvent()),
+      child: const _OrderTicketView(),
+    );
+  }
 }
 
-class _OrderTicketScreenState extends State<OrderTicketScreen> {
-  late String? _symbol = widget.symbol;
-  late OrderSide _side = widget.initialSide;
-  final TextEditingController _quantity = TextEditingController(text: '1');
-  bool _submitting = false;
-  String? _submitError;
+class _OrderTicketView extends StatefulWidget {
+  const _OrderTicketView();
+
+  @override
+  State<_OrderTicketView> createState() => _OrderTicketViewState();
+}
+
+class _OrderTicketViewState extends State<_OrderTicketView> {
+  final TextEditingController _quantity = TextEditingController(text: '${OrderTicketState.defaultQuantity}');
+
+  OrderTicketBloc get _bloc => context.read<OrderTicketBloc>();
 
   @override
   void initState() {
@@ -86,291 +89,161 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
     super.dispose();
   }
 
-  QuantityInput get _parsedQuantity => QuantityInput.parse(_quantity.text);
+  void _onQuantityChanged() => _bloc.add(ChangeQuantityEvent(_quantity.text));
 
-  void _onQuantityChanged() {
-    // Rebuild for the new value; clear a stale submit error.
-    setState(() => _submitError = null);
-  }
-
+  /// The ± buttons: step from the number in the box (from zero if it isn't
+  /// one), staying between 1 and the order limit.
   void _step(int delta) {
-    final current = switch (_parsedQuantity) {
+    final current = switch (QuantityInput.parse(_quantity.text)) {
       ValidQuantity(:final value) => value,
       InvalidQuantityInput() => 0,
     };
-    final next = math.max(1, math.min(OrderLimits.maxQuantity, current + delta));
-    final text = '$next';
+    final text = '${math.max(1, math.min(OrderLimits.maxQuantity, current + delta))}';
     _quantity.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
     );
   }
 
-  void _selectSide(OrderSide side) {
-    setState(() {
-      _side = side;
-      _submitError = null;
-    });
+  Future<void> _pickStock(String? current) async {
+    final bloc = _bloc;
+    final picked = await showStockSelector(context, selected: current);
+    if (picked != null) bloc.add(SelectStockEvent(picked));
   }
 
-  Future<void> _pickStock() async {
-    final picked = await showStockSelector(context, selected: _symbol);
-    if (picked == null || !mounted) return;
-    setState(() {
-      _symbol = picked;
-      _submitError = null;
-    });
-  }
-
-  Future<void> _submit(String symbol, int quantity) async {
-    if (_submitting) return; // guards against double taps
-    final portfolio = AppScope.of(context).portfolio;
-    setState(() {
-      _submitting = true;
-      _submitError = null;
-    });
-    try {
-      final order = await portfolio.placeMarketOrder(
-        symbol: symbol,
-        side: _side,
-        quantity: quantity,
-      );
-      if (!mounted) return;
+  void _openConfirmation(BuildContext context, OrderTicketState state) {
+    if (state.submission case SubmissionSucceeded(:final order)) {
       unawaited(
         Navigator.of(context).pushReplacement(
           MaterialPageRoute<void>(builder: (_) => OrderConfirmationScreen(order: order)),
         ),
       );
-    } on OrderRejection catch (rejection) {
-      if (!mounted) return;
-      setState(() {
-        _submitting = false;
-        _submitError = rejection.message;
-      });
-    } catch (error) {
-      debugPrint('Unexpected order failure: $error');
-      if (!mounted) return;
-      setState(() {
-        _submitting = false;
-        _submitError = 'Something went wrong. The order was not placed.';
-      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final services = AppScope.of(context);
-    final symbol = _symbol;
     final theme = Theme.of(context);
-    final sideColor = _sideColor(context, _side);
-    final onSide = _onColor(sideColor);
-    final sideWord = _side == OrderSide.buy ? 'Buy' : 'Sell';
-    final parsed = _parsedQuantity;
-    final quantity = parsed is ValidQuantity ? parsed.value : null;
-    // Everything below the inputs depends on the live price, the wallet and
-    // whether the feed is live; rebuild just those parts when they change.
-    Widget live(Widget Function(BuildContext context, Quote? quote, bool feedLive) builder) =>
-        BlocSelector<MarketFeedCubit, FeedStatus, bool>(
-          selector: (status) => status.isRunning,
-          builder: (context, feedLive) => ListenableBuilder(
-            listenable: services.portfolio,
-            builder: (context, _) => symbol == null
-                ? builder(context, null, feedLive)
-                : QuoteBuilder(
-                    symbol: symbol,
-                    builder: (context, quote) => builder(context, quote, feedLive),
-                  ),
-          ),
-        );
+    return BlocConsumer<OrderTicketBloc, OrderTicketState>(
+      listenWhen: (previous, current) => previous.submission != current.submission,
+      listener: _openConfirmation,
+      // The form. The live figures (price, summary, submit bar) rebuild on
+      // their own as prices tick.
+      buildWhen: (previous, current) =>
+          previous.symbol != current.symbol ||
+          previous.side != current.side ||
+          previous.quantity != current.quantity ||
+          previous.submission != current.submission,
+      builder: (context, state) {
+        final symbol = state.symbol;
+        final quantity = state.quantity;
+        final sideColor = _sideColor(context, state.side);
+        final onSide = _onColor(sideColor);
+        final sideWord = state.side == OrderSide.buy ? 'Buy' : 'Sell';
+        final submitFailure = switch (state.submission) {
+          SubmissionFailed(:final failure) => failure,
+          _ => null,
+        };
 
-    TicketCheck check(Quote? quote, bool feedLive) => quote == null
-        ? const TicketCheck(orderValue: null, rejection: null)
-        : TicketCheck.evaluate(
-            portfolio: services.portfolio.portfolio,
-            symbol: quote.symbol,
-            side: _side,
-            quantity: quantity,
-            ltp: quote.ltp,
-            feedLive: feedLive,
-          );
-
-    return Scaffold(
-      // A plain white page; the tinted header colour is for the main tabs.
-      backgroundColor: theme.colorScheme.surface,
-      appBar: AppBar(
-        backgroundColor: sideColor,
-        foregroundColor: onSide,
-        titleTextStyle: theme.textTheme.titleLarge?.copyWith(color: onSide, fontWeight: FontWeight.w600),
-        title: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(symbol == null ? 'New order' : '$sideWord $symbol'),
-            Text(
-              symbol == null ? 'Choose a stock to trade' : 'NSE · Market order',
-              style: theme.textTheme.bodySmall?.copyWith(color: onSide.withValues(alpha: 0.8)),
-            ),
-          ],
-        ),
-        actions: const [FeedStatusButton(), SizedBox(width: 4)],
-      ),
-      body: Column(
-        children: [
-          _TicketHeader(
-            symbol: symbol,
-            color: sideColor,
-            onColor: onSide,
-            side: _side,
-            onSideChanged: _submitting ? null : _selectSide,
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+        return Scaffold(
+          // A plain white page; the tinted header colour is for the main tabs.
+          backgroundColor: theme.colorScheme.surface,
+          appBar: AppBar(
+            backgroundColor: sideColor,
+            foregroundColor: onSide,
+            titleTextStyle: theme.textTheme.titleLarge?.copyWith(color: onSide, fontWeight: FontWeight.w600),
+            title: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _StockField(
-                  symbol: symbol,
-                  enabled: !_submitting,
-                  onTap: _pickStock,
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: _QuantityField(
-                        controller: _quantity,
-                        enabled: !_submitting,
-                        errorText: parsed is InvalidQuantityInput ? parsed.message : null,
-                        onStep: _step,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(flex: 2, child: _MarketPriceField()),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                const Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _InfoChip(label: 'Market', selected: true),
-                    _InfoChip(label: 'Delivery (CNC)', selected: true),
-                    _InfoChip(label: 'NSE', selected: false),
-                  ],
-                ),
-                const SizedBox(height: 10),
+                Text(symbol == null ? 'New order' : '$sideWord $symbol'),
                 Text(
-                  'Market order: fills at the last traded price when you submit.',
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  symbol == null ? 'Choose a stock to trade' : 'NSE · Market order',
+                  style: theme.textTheme.bodySmall?.copyWith(color: onSide.withValues(alpha: 0.8)),
                 ),
-                const SizedBox(height: 20),
-                if (symbol == null)
-                  const InlineMessage.info(
-                    'Choose a stock to see the order value and your available balance or holdings for it.',
-                  )
-                else
-                  live(
-                    (context, quote, feedLive) => _OrderSummary(
-                      side: _side,
-                      symbol: symbol,
-                      quantity: quantity,
-                      ltp: quote!.ltp,
-                      portfolio: services.portfolio.portfolio,
-                      check: check(quote, feedLive),
-                    ),
-                  ),
-                if (_submitError != null) ...[
-                  const SizedBox(height: 12),
-                  InlineMessage.error(_submitError!, key: const Key('submit-error')),
-                ],
               ],
             ),
+            actions: const [FeedStatusButton(), SizedBox(width: 4)],
           ),
-        ],
-      ),
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          border: Border(top: BorderSide(color: theme.colorScheme.outlineVariant, width: 0.6)),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-            child: live(
-              (context, quote, feedLive) {
-                final result = check(quote, feedLive);
-                final canSubmit = !_submitting && result.rejection == null;
-                final orderValue = result.orderValue;
-                final muted = theme.textTheme.bodySmall.tabular.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                );
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+          body: Column(
+            children: [
+              _TicketHeader(
+                color: sideColor,
+                onColor: onSide,
+                side: state.side,
+                onSideChanged: state.isBusy ? null : (side) => _bloc.add(SelectOrderSideEvent(side)),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
                   children: [
+                    _StockField(
+                      symbol: symbol,
+                      enabled: !state.isBusy,
+                      onTap: () => _pickStock(symbol),
+                    ),
+                    const SizedBox(height: 16),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          child: Text(
-                            _side == OrderSide.buy
-                                ? 'Required ${orderValue == null ? '—' : MoneyFormat.format(orderValue)}'
-                                : 'Proceeds ${orderValue == null ? '—' : MoneyFormat.format(orderValue)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: muted,
+                          flex: 3,
+                          child: _QuantityField(
+                            controller: _quantity,
+                            enabled: !state.isBusy,
+                            errorText: quantity is InvalidQuantityInput ? quantity.message : null,
+                            onStep: _step,
                           ),
                         ),
                         const SizedBox(width: 12),
-                        Flexible(
-                          child: Text(
-                            'Available ${MoneyFormat.format(services.portfolio.portfolio.cash)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.end,
-                            style: muted,
-                          ),
-                        ),
+                        const Expanded(flex: 2, child: _MarketPriceField()),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    const Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _InfoChip(label: 'Market', selected: true),
+                        _InfoChip(label: 'Delivery (CNC)', selected: true),
+                        _InfoChip(label: 'NSE', selected: false),
                       ],
                     ),
                     const SizedBox(height: 10),
-                    FilledButton(
-                      key: const Key('submit-order'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: sideColor,
-                        foregroundColor: onSide,
-                        minimumSize: const Size.fromHeight(50),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
-                      onPressed: canSubmit && symbol != null && quantity != null
-                          ? () => _submit(symbol, quantity)
-                          : null,
-                      child: _submitting
-                          ? SizedBox.square(
-                              dimension: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2.5, color: onSide),
-                            )
-                          : Text(
-                              symbol == null
-                                  ? 'CHOOSE A STOCK'
-                                  : quantity == null
-                                      ? sideWord.toUpperCase()
-                                      : '${sideWord.toUpperCase()} '
-                                          '${MoneyFormat.quantity(quantity)} × $symbol',
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.4,
-                              ).tabular,
-                            ),
+                    Text(
+                      'Market order: fills at the last traded price when you submit.',
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
+                    const SizedBox(height: 20),
+                    if (symbol == null)
+                      const InlineMessage.info(
+                        'Choose a stock to see the order value and your available balance or holdings for it.',
+                      )
+                    else
+                      const _OrderSummary(),
+                    if (submitFailure != null) ...[
+                      const SizedBox(height: 12),
+                      InlineMessage.error(submitFailure.message, key: const Key('submit-error')),
+                    ],
                   ],
-                );
-              },
+                ),
+              ),
+            ],
+          ),
+          bottomNavigationBar: DecoratedBox(
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              border: Border(top: BorderSide(color: theme.colorScheme.outlineVariant, width: 0.6)),
+            ),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                child: _SubmitBar(color: sideColor, onColor: onSide),
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -383,52 +256,16 @@ Color _sideColor(BuildContext context, OrderSide side) {
 Color _onColor(Color background) =>
     ThemeData.estimateBrightnessForColor(background) == Brightness.dark ? Colors.white : Colors.black;
 
-/// Result of checking the ticket against the current price and wallet.
-@immutable
-class TicketCheck {
-  const TicketCheck({required this.orderValue, required this.rejection});
-
-  factory TicketCheck.evaluate({
-    required Portfolio portfolio,
-    required String symbol,
-    required OrderSide side,
-    required int? quantity,
-    required Money ltp,
-    required bool feedLive,
-  }) {
-    if (quantity == null) return const TicketCheck(orderValue: null, rejection: null);
-    final rejection = !feedLive
-        ? const FeedUnavailable()
-        : OrderValidator.validate(
-            portfolio: portfolio,
-            symbol: symbol,
-            side: side,
-            quantity: quantity,
-            price: ltp,
-          );
-    return TicketCheck(orderValue: ltp * quantity, rejection: rejection);
-  }
-
-  /// Quantity × current LTP, or null while the quantity is invalid.
-  final Money? orderValue;
-
-  /// Why submit is blocked right now, if it is.
-  final OrderRejection? rejection;
-}
-
 /// The coloured band under the app bar: live LTP and change, plus the
 /// Buy/Sell switch, like a broker's order window header.
 class _TicketHeader extends StatelessWidget {
   const _TicketHeader({
-    required this.symbol,
     required this.color,
     required this.onColor,
     required this.side,
     required this.onSideChanged,
   });
 
-  /// Null until a stock is chosen.
-  final String? symbol;
   final Color color;
   final Color onColor;
   final OrderSide side;
@@ -438,7 +275,6 @@ class _TicketHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final subtle = onColor.withValues(alpha: 0.85);
-    final symbol = this.symbol;
     return ColoredBox(
       color: color,
       child: Padding(
@@ -447,30 +283,30 @@ class _TicketHeader extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
-              child: symbol == null
-                  ? Padding(
-                      padding: const EdgeInsets.only(left: 4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '—',
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              color: onColor,
-                              fontWeight: FontWeight.w700,
+              child: BlocSelector<OrderTicketBloc, OrderTicketState, Quote?>(
+                selector: (state) => state.quote,
+                builder: (context, quote) => quote == null
+                    ? Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '—',
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                color: onColor,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Live price appears once you choose a stock',
-                            style: theme.textTheme.bodySmall?.copyWith(color: subtle),
-                          ),
-                        ],
-                      ),
-                    )
-                  : QuoteBuilder(
-                      symbol: symbol,
-                      builder: (context, quote) => Column(
+                            const SizedBox(height: 2),
+                            Text(
+                              'Live price appears once you choose a stock',
+                              style: theme.textTheme.bodySmall?.copyWith(color: subtle),
+                            ),
+                          ],
+                        ),
+                      )
+                    : Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           FlashingPrice(
@@ -494,7 +330,7 @@ class _TicketHeader extends StatelessWidget {
                           ),
                         ],
                       ),
-                    ),
+              ),
             ),
             _SideSwitch(side: side, color: color, onColor: onColor, onChanged: onSideChanged),
           ],
@@ -701,86 +537,164 @@ class _InfoChip extends StatelessWidget {
   }
 }
 
-class _OrderSummary extends StatelessWidget {
-  const _OrderSummary({
-    required this.side,
-    required this.symbol,
-    required this.quantity,
-    required this.ltp,
-    required this.portfolio,
-    required this.check,
-  });
+/// Required amount (or proceeds), available balance and the submit button.
+/// Rebuilds as prices tick.
+class _SubmitBar extends StatelessWidget {
+  const _SubmitBar({required this.color, required this.onColor});
 
-  final OrderSide side;
-  final String symbol;
-  final int? quantity;
-  final Money ltp;
-  final Portfolio portfolio;
-  final TicketCheck check;
+  final Color color;
+  final Color onColor;
 
   @override
   Widget build(BuildContext context) {
-    final orderValue = check.orderValue;
-    final rejection = check.rejection;
-    final holding = portfolio.holdings[symbol];
-    final qty = quantity;
-    final rows = <Widget>[
-      _SummaryRow(label: 'LTP', value: MoneyFormat.format(ltp)),
-      _SummaryRow(
-        key: const Key('order-value'),
-        label: 'Order value (qty × LTP)',
-        value: orderValue == null ? '—' : MoneyFormat.format(orderValue),
-        emphasize: true,
-      ),
-      if (side == OrderSide.buy) ...[
-        _SummaryRow(
-          key: const Key('available-balance'),
-          label: 'Available balance',
-          value: MoneyFormat.format(portfolio.cash),
-        ),
-        if (orderValue != null && rejection == null)
-          _SummaryRow(
-            label: 'Balance after order',
-            value: MoneyFormat.format(portfolio.cash - orderValue),
-          ),
-        if (holding != null)
-          _SummaryRow(
-            label: 'Already held',
-            value: '${MoneyFormat.quantity(holding.quantity)} @ ${MoneyFormat.format(holding.averageCost)}',
-          ),
-      ] else ...[
-        _SummaryRow(
-          key: const Key('held-quantity'),
-          label: 'Shares held',
-          value: holding == null
-              ? '0'
-              : '${MoneyFormat.quantity(holding.quantity)} @ ${MoneyFormat.format(holding.averageCost)}',
-        ),
-        if (holding != null && orderValue != null && qty != null && rejection == null)
-          _SummaryRow(
-            label: 'Est. realised P&L',
-            value: MoneyFormat.format(
-              orderValue - holding.invested.scaled(qty, holding.quantity),
-              signed: true,
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall.tabular.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    return BlocBuilder<OrderTicketBloc, OrderTicketState>(
+      builder: (context, state) {
+        final symbol = state.symbol;
+        final quantity = state.quantity;
+        final orderValue = state.check.orderValue;
+        final shownValue = orderValue == null ? '—' : MoneyFormat.format(orderValue);
+        final sideWord = state.side == OrderSide.buy ? 'BUY' : 'SELL';
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    state.side == OrderSide.buy ? 'Required $shownValue' : 'Proceeds $shownValue',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: muted,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    'Available ${MoneyFormat.format(state.portfolio.cash)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: muted,
+                  ),
+                ),
+              ],
             ),
-          ),
-      ],
-    ];
+            const SizedBox(height: 10),
+            FilledButton(
+              key: const Key('submit-order'),
+              style: FilledButton.styleFrom(
+                backgroundColor: color,
+                foregroundColor: onColor,
+                minimumSize: const Size.fromHeight(50),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              onPressed: state.canSubmit
+                  ? () => context.read<OrderTicketBloc>().add(const PlaceMarketOrderEvent())
+                  : null,
+              child: state.isBusy
+                  ? SizedBox.square(
+                      dimension: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.5, color: onColor),
+                    )
+                  : Text(
+                      symbol == null
+                          ? 'CHOOSE A STOCK'
+                          : quantity is ValidQuantity
+                              ? '$sideWord ${MoneyFormat.quantity(quantity.value)} × $symbol'
+                              : sideWord,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.4,
+                      ).tabular,
+                    ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            child: Column(children: rows),
+/// LTP, order value, balance or holding, and why the order is blocked (if
+/// it is). Rebuilds as prices tick.
+class _OrderSummary extends StatelessWidget {
+  const _OrderSummary();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<OrderTicketBloc, OrderTicketState>(
+      builder: (context, state) {
+        final quote = state.quote;
+        if (quote == null) return const SizedBox.shrink();
+        final side = state.side;
+        final portfolio = state.portfolio;
+        final orderValue = state.check.orderValue;
+        final rejection = state.check.failure;
+        final holding = portfolio.holdings[quote.symbol];
+        final quantity = state.quantity;
+        final rows = <Widget>[
+          _SummaryRow(label: 'LTP', value: MoneyFormat.format(quote.ltp)),
+          _SummaryRow(
+            key: const Key('order-value'),
+            label: 'Order value (qty × LTP)',
+            value: orderValue == null ? '—' : MoneyFormat.format(orderValue),
+            emphasize: true,
           ),
-        ),
-        if (rejection != null) ...[
-          const SizedBox(height: 12),
-          InlineMessage.error(rejection.message, key: const Key('order-error')),
-        ],
-      ],
+          if (side == OrderSide.buy) ...[
+            _SummaryRow(
+              key: const Key('available-balance'),
+              label: 'Available balance',
+              value: MoneyFormat.format(portfolio.cash),
+            ),
+            if (orderValue != null && rejection == null)
+              _SummaryRow(
+                label: 'Balance after order',
+                value: MoneyFormat.format(portfolio.cash - orderValue),
+              ),
+            if (holding != null)
+              _SummaryRow(
+                label: 'Already held',
+                value: '${MoneyFormat.quantity(holding.quantity)} @ ${MoneyFormat.format(holding.averageCost)}',
+              ),
+          ] else ...[
+            _SummaryRow(
+              key: const Key('held-quantity'),
+              label: 'Shares held',
+              value: holding == null
+                  ? '0'
+                  : '${MoneyFormat.quantity(holding.quantity)} @ ${MoneyFormat.format(holding.averageCost)}',
+            ),
+            if (holding != null && orderValue != null && quantity is ValidQuantity && rejection == null)
+              _SummaryRow(
+                label: 'Est. realised P&L',
+                value: MoneyFormat.format(
+                  orderValue - holding.invested.scaled(quantity.value, holding.quantity),
+                  signed: true,
+                ),
+              ),
+          ],
+        ];
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                child: Column(children: rows),
+              ),
+            ),
+            if (rejection != null) ...[
+              const SizedBox(height: 12),
+              InlineMessage.error(rejection.message, key: const Key('order-error')),
+            ],
+          ],
+        );
+      },
     );
   }
 }

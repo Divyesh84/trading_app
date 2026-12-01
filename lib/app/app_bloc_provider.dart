@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trading_app/core/injector/injector_instance.dart';
 import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
 import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
+import 'package:trading_app/features/trading/presentation/bloc/portfolio_bloc.dart';
 import 'package:trading_app/features/watchlist/presentation/bloc/watchlist_bloc.dart';
 
 /// Provides the app-wide blocs above the `MaterialApp`, so every route,
@@ -33,6 +34,11 @@ class AppBlocProvider extends StatelessWidget {
         BlocProvider<WatchlistBloc>(
           lazy: false,
           create: (_) => getIt<WatchlistBloc>()..add(const WatchWatchlistsEvent()),
+        ),
+        // Read by the Holdings and Orders tabs and the order confirmation.
+        BlocProvider<PortfolioBloc>(
+          lazy: false,
+          create: (_) => getIt<PortfolioBloc>()..add(const WatchPortfolioEvent()),
         ),
       ],
       child: child,

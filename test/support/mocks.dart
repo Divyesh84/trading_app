@@ -9,6 +9,13 @@ import 'package:trading_app/features/market/domain/usecases/start_market_feed.da
 import 'package:trading_app/features/market/domain/usecases/stop_market_feed.dart';
 import 'package:trading_app/features/market/domain/usecases/watch_feed_status.dart';
 import 'package:trading_app/features/market/domain/usecases/watch_quotes.dart';
+import 'package:trading_app/features/trading/data/datasource/portfolio_local_datasource.dart';
+import 'package:trading_app/features/trading/domain/repositories/portfolio_repository.dart';
+import 'package:trading_app/features/trading/domain/usecases/get_portfolio.dart';
+import 'package:trading_app/features/trading/domain/usecases/place_market_order.dart';
+import 'package:trading_app/features/trading/domain/usecases/reset_portfolio.dart';
+import 'package:trading_app/features/trading/domain/usecases/validate_order.dart';
+import 'package:trading_app/features/trading/domain/usecases/watch_portfolio.dart';
 import 'package:trading_app/features/watchlist/domain/repositories/watchlist_repository.dart';
 import 'package:trading_app/features/watchlist/domain/usecases/add_stock_to_watchlist.dart';
 import 'package:trading_app/features/watchlist/domain/usecases/create_watchlist.dart';
@@ -66,3 +73,18 @@ class MockAddStockToWatchlist extends Mock implements AddStockToWatchlist {}
 class MockRemoveStockFromWatchlist extends Mock implements RemoveStockFromWatchlist {}
 
 class MockReorderWatchlistStocks extends Mock implements ReorderWatchlistStocks {}
+
+// Trading
+class MockPortfolioLocalDataSource extends Mock implements PortfolioLocalDataSource {}
+
+class MockPortfolioRepository extends Mock implements PortfolioRepository {}
+
+class MockGetPortfolio extends Mock implements GetPortfolio {}
+
+class MockWatchPortfolio extends Mock implements WatchPortfolio {}
+
+class MockValidateOrder extends Mock implements ValidateOrder {}
+
+class MockPlaceMarketOrder extends Mock implements PlaceMarketOrder {}
+
+class MockResetPortfolio extends Mock implements ResetPortfolio {}

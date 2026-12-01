@@ -6,8 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trading_app/app/app_services.dart';
 import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/features/market/presentation/market_screen.dart';
-import 'package:trading_app/features/trading/data/portfolio_repository.dart';
-import 'package:trading_app/features/trading/domain/order.dart';
+import 'package:trading_app/features/trading/data/datasource/portfolio_local_datasource_impl.dart';
+import 'package:trading_app/features/trading/domain/entities/order.dart';
 import 'package:trading_app/features/trading/presentation/order_confirmation_screen.dart';
 import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
 
@@ -20,7 +20,7 @@ class _ExplodingStore extends InMemoryKeyValueStore {
 
   @override
   Future<void> write(String key, String value) async {
-    if (explode && key == PortfolioRepository.storageKey) throw StateError('disk on fire');
+    if (explode && key == PortfolioLocalDataSourceImpl.storageKey) throw StateError('disk on fire');
     await super.write(key, value);
   }
 }
@@ -93,7 +93,7 @@ void main() {
       expect(find.byType(OrderConfirmationScreen), findsNothing);
       expect(find.byKey(const Key('submit-error')), findsOneWidget);
       expect(find.textContaining('could not be saved'), findsOneWidget);
-      expect(app.services.portfolio.portfolio.orders, isEmpty);
+      expect(app.portfolio.current.orders, isEmpty);
 
       // Editing the form clears the stale error.
       await tester.tap(find.byTooltip('Increase quantity'));
@@ -112,7 +112,7 @@ void main() {
 
       expect(find.byKey(const Key('submit-error')), findsOneWidget);
       expect(find.textContaining('Something went wrong'), findsOneWidget);
-      expect(app.services.portfolio.portfolio.orders, isEmpty);
+      expect(app.portfolio.current.orders, isEmpty);
       expect(submitEnabled(tester), isTrue, reason: 'the user can try again');
     });
 
@@ -141,7 +141,7 @@ void main() {
   group('confirmation', () {
     testWidgets('a sell shows realised P&L; View holdings opens Holdings', (tester) async {
       final app = await pumpTradingApp(tester);
-      await app.services.portfolio.placeMarketOrder(symbol: 'ITC', side: OrderSide.buy, quantity: 10); // @ 406.15
+      await app.portfolio.placeMarketOrder(symbol: 'ITC', side: OrderSide.buy, quantity: 10); // @ 406.15
       app.feed.pushPrice('ITC', '410.15'); // +4.00 a share
       await pushTicket(tester, const OrderTicketScreen(symbol: 'ITC', initialSide: OrderSide.sell));
 
@@ -177,7 +177,7 @@ void main() {
   group('tabs', () {
     testWidgets('order history shows realised P&L and reopens the ticket', (tester) async {
       final app = await pumpTradingApp(tester);
-      final portfolio = app.services.portfolio;
+      final portfolio = app.portfolio;
       await portfolio.placeMarketOrder(symbol: 'ITC', side: OrderSide.buy, quantity: 10); // @ 406.15
       app.feed.pushPrice('ITC', '410.15');
       await portfolio.placeMarketOrder(symbol: 'ITC', side: OrderSide.sell, quantity: 4);
@@ -213,8 +213,8 @@ void main() {
 
     testWidgets('the holdings sort direction can be flipped', (tester) async {
       final app = await pumpTradingApp(tester);
-      await app.services.portfolio.placeMarketOrder(symbol: 'TCS', side: OrderSide.buy, quantity: 1);
-      await app.services.portfolio.placeMarketOrder(symbol: 'ITC', side: OrderSide.buy, quantity: 1);
+      await app.portfolio.placeMarketOrder(symbol: 'TCS', side: OrderSide.buy, quantity: 1);
+      await app.portfolio.placeMarketOrder(symbol: 'ITC', side: OrderSide.buy, quantity: 1);
       await goToTab(tester, 'Holdings');
       expect(find.byTooltip('Descending'), findsOneWidget);
 

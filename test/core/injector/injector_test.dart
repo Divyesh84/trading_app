@@ -11,7 +11,13 @@ import 'package:trading_app/features/market/data/datasource/mock_market_feed_dat
 import 'package:trading_app/features/market/domain/repositories/market_repository.dart';
 import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
 import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
-import 'package:trading_app/features/trading/application/portfolio_controller.dart';
+import 'package:trading_app/features/holdings/presentation/bloc/holdings_sort_cubit.dart';
+import 'package:trading_app/features/settings/presentation/bloc/reset_portfolio_cubit.dart';
+import 'package:trading_app/features/trading/domain/entities/portfolio.dart';
+import 'package:trading_app/features/trading/domain/repositories/portfolio_repository.dart';
+import 'package:trading_app/features/trading/domain/usecases/place_market_order.dart';
+import 'package:trading_app/features/trading/presentation/bloc/order_ticket_bloc.dart';
+import 'package:trading_app/features/trading/presentation/bloc/portfolio_bloc.dart';
 import 'package:trading_app/features/watchlist/domain/repositories/watchlist_repository.dart';
 import 'package:trading_app/features/watchlist/presentation/bloc/watchlist_bloc.dart';
 
@@ -32,7 +38,8 @@ void main() {
     expect(getIt<KeyValueStore>(), same(storage));
     expect(getIt<MarketFeedDataSource>(), same(feed));
     expect(getIt<MarketRepository>().feedStatus.isRunning, isTrue, reason: 'the feed is started');
-    expect(getIt<AppServices>().portfolio, same(getIt<PortfolioController>()));
+    expect(getIt<PortfolioRepository>().portfolio, Portfolio.initial(), reason: 'the portfolio is loaded');
+    expect(getIt<PlaceMarketOrder>(), same(getIt<PlaceMarketOrder>()), reason: 'one queue for every order');
     expect(getIt<WatchlistRepository>().watchlists.watchlists, isNotEmpty, reason: 'watchlists are loaded');
   });
 
@@ -44,9 +51,18 @@ void main() {
     expect(first, isNot(same(second)));
     expect(getIt<MarketFeedCubit>().state.isRunning, isTrue);
     expect(getIt<WatchlistBloc>().state.watchlists.selected!.name, 'My Watchlist');
+    expect(getIt<PortfolioBloc>().state, Portfolio.initial());
+    expect(getIt<HoldingsSortCubit>(), isNot(same(getIt<HoldingsSortCubit>())));
+    expect(getIt<ResetPortfolioCubit>().state, const ResetPortfolioIdle());
+
+    final ticket = getIt<OrderTicketBloc>(param1: const OrderTicketParam(symbol: 'TCS'));
+    expect(ticket.state.symbol, 'TCS');
+    expect(ticket.state.quote!.symbol, 'TCS');
+    expect(ticket.state.canSubmit, isTrue);
 
     await first.close();
     await second.close();
+    await ticket.close();
   });
 
   test('uses the simulated feed by default and disposes cleanly', () async {

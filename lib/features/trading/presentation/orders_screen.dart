@@ -1,3 +1,4 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/app/app_scope.dart';
@@ -9,7 +10,9 @@ import 'package:trading_app/core/utils/time_format.dart';
 import 'package:trading_app/core/shared/widgets/empty_state.dart';
 import 'package:trading_app/core/shared/widgets/sheet_layout.dart';
 import 'package:trading_app/features/market/presentation/widgets/feed_status_button.dart';
-import 'package:trading_app/features/trading/domain/order.dart';
+import 'package:trading_app/features/trading/domain/entities/order.dart';
+import 'package:trading_app/features/trading/domain/entities/portfolio.dart';
+import 'package:trading_app/features/trading/presentation/bloc/portfolio_bloc.dart';
 import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
 import 'package:trading_app/features/trading/presentation/widgets/trade_fab.dart';
 
@@ -20,10 +23,8 @@ class OrdersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
-    return ListenableBuilder(
-      listenable: services.portfolio,
-      builder: (context, _) {
-        final portfolio = services.portfolio.portfolio;
+    return BlocBuilder<PortfolioBloc, Portfolio>(
+      builder: (context, portfolio) {
         final orders = portfolio.orders;
         final theme = Theme.of(context);
         final muted = theme.colorScheme.onSurfaceVariant;

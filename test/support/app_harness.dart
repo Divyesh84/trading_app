@@ -8,6 +8,10 @@ import 'package:trading_app/core/injector/injector_instance.dart';
 import 'package:trading_app/core/shared/entities/money.dart';
 import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
+import 'package:trading_app/features/trading/domain/entities/order.dart';
+import 'package:trading_app/features/trading/domain/entities/portfolio.dart';
+import 'package:trading_app/features/trading/domain/repositories/portfolio_repository.dart';
+import 'package:trading_app/features/trading/domain/usecases/place_market_order.dart';
 import 'package:trading_app/features/watchlist/data/repositories/watchlist_repository_impl.dart';
 import 'package:trading_app/features/watchlist/domain/entities/watchlist.dart';
 import 'package:trading_app/features/watchlist/domain/entities/watchlist_collection.dart';
@@ -27,6 +31,31 @@ class TestApp {
   final ManualMarketFeed feed;
   final InMemoryKeyValueStore storage;
   final TestWatchlists watchlists = const TestWatchlists();
+  final TestPortfolio portfolio = const TestPortfolio();
+}
+
+/// Reads the portfolio and places orders the way the app does (through its
+/// use cases), for tests that set up state without tapping through the UI.
+///
+/// A change made here reaches the screen through the portfolio bloc's
+/// stream, one async step later: pump twice (or `pumpAndSettle`) before
+/// checking a screen that is already showing.
+class TestPortfolio {
+  const TestPortfolio();
+
+  Portfolio get current => getIt<PortfolioRepository>().portfolio;
+
+  /// Places a market order and returns the fill. Throws if it is rejected.
+  Future<Order> placeMarketOrder({
+    required String symbol,
+    required OrderSide side,
+    required int quantity,
+  }) async {
+    final result = await getIt<PlaceMarketOrder>()(
+      PlaceMarketOrderParam(symbol: symbol, side: side, quantity: quantity),
+    );
+    return result.fold((failure) => throw StateError('Order rejected: $failure'), (order) => order);
+  }
 }
 
 /// Reads and changes the watchlists the way the app does (through its use

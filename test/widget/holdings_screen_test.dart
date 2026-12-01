@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:trading_app/core/shared/entities/money.dart';
-import 'package:trading_app/features/trading/domain/order.dart';
+import 'package:trading_app/features/trading/domain/entities/order.dart';
 import 'package:trading_app/features/trading/presentation/order_ticket_screen.dart';
 
 import '../support/app_harness.dart';
@@ -11,7 +11,7 @@ import '../support/app_harness.dart';
 /// there) and opens the Holdings tab.
 Future<TestApp> pumpWithHoldings(WidgetTester tester) async {
   final app = await pumpTradingApp(tester);
-  final portfolio = app.services.portfolio;
+  final portfolio = app.portfolio;
   await portfolio.placeMarketOrder(symbol: 'TCS', side: OrderSide.buy, quantity: 10); // @ 3,145.60
   await portfolio.placeMarketOrder(symbol: 'ITC', side: OrderSide.buy, quantity: 100); // @ 406.15
   await portfolio.placeMarketOrder(symbol: 'SBIN', side: OrderSide.buy, quantity: 20); // @ 965.20
@@ -84,8 +84,8 @@ void main() {
     final app = await pumpWithHoldings(tester);
     expect(find.byKey(const ValueKey('pnl-SBIN')), findsOneWidget);
 
-    await app.services.portfolio.placeMarketOrder(symbol: 'SBIN', side: OrderSide.sell, quantity: 20);
-    await tester.pump();
+    await app.portfolio.placeMarketOrder(symbol: 'SBIN', side: OrderSide.sell, quantity: 20);
+    await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('pnl-SBIN')), findsNothing);
     expect(find.text('2 holdings'), findsOneWidget);

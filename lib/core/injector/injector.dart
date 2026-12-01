@@ -17,8 +17,19 @@ import 'package:trading_app/features/market/domain/usecases/watch_feed_status.da
 import 'package:trading_app/features/market/domain/usecases/watch_quotes.dart';
 import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
 import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
-import 'package:trading_app/features/trading/application/portfolio_controller.dart';
-import 'package:trading_app/features/trading/data/portfolio_repository.dart';
+import 'package:trading_app/features/holdings/presentation/bloc/holdings_sort_cubit.dart';
+import 'package:trading_app/features/settings/presentation/bloc/reset_portfolio_cubit.dart';
+import 'package:trading_app/features/trading/data/datasource/portfolio_local_datasource.dart';
+import 'package:trading_app/features/trading/data/datasource/portfolio_local_datasource_impl.dart';
+import 'package:trading_app/features/trading/data/repositories/portfolio_repository_impl.dart';
+import 'package:trading_app/features/trading/domain/repositories/portfolio_repository.dart';
+import 'package:trading_app/features/trading/domain/usecases/get_portfolio.dart';
+import 'package:trading_app/features/trading/domain/usecases/place_market_order.dart';
+import 'package:trading_app/features/trading/domain/usecases/reset_portfolio.dart';
+import 'package:trading_app/features/trading/domain/usecases/validate_order.dart';
+import 'package:trading_app/features/trading/domain/usecases/watch_portfolio.dart';
+import 'package:trading_app/features/trading/presentation/bloc/order_ticket_bloc.dart';
+import 'package:trading_app/features/trading/presentation/bloc/portfolio_bloc.dart';
 import 'package:trading_app/features/watchlist/data/datasource/watchlist_local_datasource.dart';
 import 'package:trading_app/features/watchlist/data/datasource/watchlist_local_datasource_impl.dart';
 import 'package:trading_app/features/watchlist/data/repositories/watchlist_repository_impl.dart';
@@ -64,6 +75,8 @@ void configureDependencies({
     localDataSource: watchlistDataSource,
     idGenerator: idGenerator,
   );
+  final portfolioDataSource = PortfolioLocalDataSourceImpl(store: storage);
+  final portfolioRepository = PortfolioRepositoryImpl(localDataSource: portfolioDataSource);
 
   getIt
     // Core
@@ -128,15 +141,43 @@ void configureDependencies({
       ),
     )
 
-    // Portfolio
-    ..registerSingleton<PortfolioRepository>(PortfolioRepository(getIt()))
-    ..registerSingleton<PortfolioController>(
-      PortfolioController(repository: getIt(), market: getIt())..load(),
+    // Trading
+    ..registerSingleton<PortfolioLocalDataSource>(portfolioDataSource)
+    ..registerSingleton<PortfolioRepository>(
+      portfolioRepository,
+      dispose: (_) => portfolioRepository.dispose(),
+    )
+    ..registerLazySingleton(() => GetPortfolio(portfolioRepository: getIt()))
+    ..registerLazySingleton(() => WatchPortfolio(portfolioRepository: getIt()))
+    ..registerLazySingleton(() => ValidateOrder(portfolioRepository: getIt(), marketRepository: getIt()))
+    // A singleton on purpose: its queue makes orders run one at a time.
+    ..registerLazySingleton(
+      () => PlaceMarketOrder(portfolioRepository: getIt(), marketRepository: getIt(), idGenerator: getIt()),
+    )
+    ..registerLazySingleton(() => ResetPortfolio(portfolioRepository: getIt()))
+    ..registerFactory(() => PortfolioBloc(getPortfolio: getIt(), watchPortfolio: getIt()))
+    ..registerFactoryParam<OrderTicketBloc, OrderTicketParam, void>(
+      (param, _) => OrderTicketBloc(
+        param: param,
+        getMarketSnapshot: getIt(),
+        watchQuotes: getIt(),
+        getPortfolio: getIt(),
+        watchPortfolio: getIt(),
+        watchFeedStatus: getIt(),
+        validateOrder: getIt(),
+        placeMarketOrder: getIt(),
+      ),
     )
 
-    // What the screens still read through AppScope (until each remaining
-    // feature moves to its own bloc).
-    ..registerSingleton<AppServices>(AppServices(portfolio: getIt()));
+    // Holdings
+    ..registerFactory(HoldingsSortCubit.new)
+
+    // Settings
+    ..registerFactory(() => ResetPortfolioCubit(resetPortfolio: getIt()))
+
+    // What the screens still read through AppScope (the selected tab and
+    // debug settings, until the router and a settings cubit replace it).
+    ..registerSingleton<AppServices>(AppServices());
 
   marketFeed.start();
 }

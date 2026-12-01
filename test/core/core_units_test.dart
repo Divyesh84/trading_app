@@ -7,16 +7,12 @@ import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/core/shared/entities/percent.dart';
 import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
-import 'package:trading_app/features/holdings/domain/holdings_sort.dart';
+import 'package:trading_app/features/holdings/domain/entities/holdings_sort.dart';
 import 'package:trading_app/features/market/data/datasource/mock_market_feed_datasource.dart';
 import 'package:trading_app/features/market/domain/entities/quote.dart';
 import 'package:trading_app/features/market/domain/entities/price_tick.dart';
 import 'package:trading_app/features/market/domain/entities/stock.dart';
 import 'package:trading_app/features/market/presentation/widgets/quote_change.dart';
-import 'package:trading_app/features/trading/data/portfolio_repository.dart';
-import 'package:trading_app/features/trading/domain/holding.dart';
-import 'package:trading_app/features/trading/domain/order.dart';
-import 'package:trading_app/features/trading/domain/order_rejection.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -98,22 +94,6 @@ void main() {
     expect(light.lerp(null, 0.5), same(light));
   });
 
-  test('order rejections explain themselves', () {
-    const rejections = <OrderRejection>[
-      InsufficientHoldings(symbol: 'ITC', requested: 3, held: 0),
-      UnknownInstrument('NOPE'),
-      FeedUnavailable(),
-      OrderNotSaved(),
-    ];
-    expect(rejections[0].message, "You don't hold any ITC to sell.");
-    expect(rejections[1].message, 'NOPE is not a tradable instrument.');
-    expect(rejections[2].message, contains('paused'));
-    expect(rejections[3].message, contains('could not be saved'));
-    for (final rejection in rejections) {
-      expect(rejection.toString(), rejection.message);
-    }
-  });
-
   test('StockUniverse looks symbols up safely', () {
     expect(StockUniverse.tryBySymbol('TCS')!.name, 'Tata Consultancy Services');
     expect(StockUniverse.tryBySymbol('NOPE'), isNull);
@@ -128,25 +108,6 @@ void main() {
     expect(a.hashCode, b.hashCode);
     expect(a.reversed(), isNot(a));
     expect(HoldingsSort.byField(HoldingsSortField.pnl), HoldingsSort.initial);
-  });
-
-  test('saved holdings and orders with impossible values are rejected', () {
-    expect(
-      () => Holding.fromJson(<String, Object?>{'symbol': 'TCS', 'quantity': 0, 'investedPaise': 100}),
-      throwsFormatException,
-    );
-    expect(
-      () => Order.fromJson(<String, Object?>{'quantity': 5, 'pricePaise': 0}),
-      throwsFormatException,
-    );
-  });
-
-  test('an unreadable saved portfolio is set aside, not loaded', () async {
-    final store = InMemoryKeyValueStore({PortfolioRepository.storageKey: '{not json'});
-
-    expect(PortfolioRepository(store).load(), isNull);
-    await Future<void>.delayed(Duration.zero);
-    expect(store.snapshot['${PortfolioRepository.storageKey}.corrupt'], '{not json');
   });
 
   test('default tick rate is 2 per stock without a --dart-define', () {

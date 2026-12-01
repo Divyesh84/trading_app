@@ -5,11 +5,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/app/app_scope.dart';
+import 'package:trading_app/core/injector/injector_instance.dart';
 import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
 import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
 import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
-import 'package:trading_app/features/trading/domain/portfolio.dart';
+import 'package:trading_app/features/settings/presentation/bloc/reset_portfolio_cubit.dart';
+import 'package:trading_app/features/trading/domain/entities/portfolio.dart';
 
 Future<void> showFeedSettingsSheet(BuildContext context) => showModalBottomSheet<void>(
       context: context,
@@ -58,38 +60,6 @@ class _FeedSettingsSheetState extends State<FeedSettingsSheet> {
 
   static String _formatRate(double rate) =>
       rate == rate.roundToDouble() ? rate.toInt().toString() : rate.toString();
-
-  Future<void> _confirmReset() async {
-    final portfolio = AppScope.of(context).portfolio;
-    final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Reset account?'),
-        content: Text(
-          'Your wallet goes back to ${MoneyFormat.format(Portfolio.initialCash)} and all '
-          'holdings and order history are cleared. Watchlists are kept.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Reset'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    try {
-      await portfolio.reset();
-      messenger.showSnackBar(const SnackBar(content: Text('Account reset')));
-    } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text('Could not reset: $error')));
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -163,17 +133,65 @@ class _FeedSettingsSheetState extends State<FeedSettingsSheet> {
               ),
             ],
             const Divider(height: 24),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.restart_alt),
-              title: const Text('Reset account'),
-              subtitle: Text(
-                'Wallet back to ${MoneyFormat.format(Portfolio.initialCash)}; clears holdings and orders',
-              ),
-              onTap: _confirmReset,
+            BlocProvider(
+              create: (_) => getIt<ResetPortfolioCubit>(),
+              child: const _ResetAccountTile(),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Resets the account after asking, and reports how it went.
+class _ResetAccountTile extends StatelessWidget {
+  const _ResetAccountTile();
+
+  Future<void> _confirmReset(BuildContext context) async {
+    final cubit = context.read<ResetPortfolioCubit>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Reset account?'),
+        content: Text(
+          'Your wallet goes back to ${MoneyFormat.format(Portfolio.initialCash)} and all '
+          'holdings and order history are cleared. Watchlists are kept.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Reset'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await cubit.reset();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<ResetPortfolioCubit, ResetPortfolioState>(
+      listener: (context, state) {
+        final message = switch (state) {
+          ResetPortfolioDone() => 'Account reset',
+          ResetPortfolioFailed(:final failure) => 'Could not reset the account. ${failure.message}',
+          ResetPortfolioIdle() || ResetPortfolioInProgress() => null,
+        };
+        if (message != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      },
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.restart_alt),
+        title: const Text('Reset account'),
+        subtitle: Text(
+          'Wallet back to ${MoneyFormat.format(Portfolio.initialCash)}; clears holdings and orders',
+        ),
+        onTap: () => _confirmReset(context),
       ),
     );
   }

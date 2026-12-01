@@ -1,3 +1,4 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:trading_app/app/app_scope.dart';
@@ -6,7 +7,8 @@ import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/core/theme/market_colors.dart';
 import 'package:trading_app/core/theme/numeric_text.dart';
 import 'package:trading_app/core/utils/time_format.dart';
-import 'package:trading_app/features/trading/domain/order.dart';
+import 'package:trading_app/features/trading/domain/entities/order.dart';
+import 'package:trading_app/features/trading/presentation/bloc/portfolio_bloc.dart';
 
 /// Shown after a successful order: what filled, at what price, and the
 /// resulting wallet balance and position.
@@ -18,7 +20,8 @@ class OrderConfirmationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
-    final portfolio = services.portfolio.portfolio;
+    // The portfolio after this order (and any placed since).
+    final portfolio = context.watch<PortfolioBloc>().state;
     final holding = portfolio.holdings[order.symbol];
     final theme = Theme.of(context);
     final colors = MarketColors.of(context);
