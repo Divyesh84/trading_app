@@ -7,9 +7,9 @@ A simulated equity trading app for 10 NSE stocks with:
 3. **Buy/Sell ticket**: market orders against an in-memory wallet, with live LTP, live order value and inline validation. The floating **Trade** button on every tab opens a blank ticket where you pick the stock; tapping a stock row opens it pre-filled (and the stock can still be changed).
 4. **Holdings**: live P&L per position and in aggregate, sortable, with exact totals.
 
-**Test coverage: 99.1% of lines** across unit and widget tests (see [Tests and coverage](#tests-and-coverage)).
+**Test coverage: 99.0% of lines** across unit and widget tests (see [Tests and coverage](#tests-and-coverage)).
 
-> Walkthrough video: _add link here_
+> **Walkthrough video:** [watch it on Google Drive](https://drive.google.com/file/d/1upzko94QuEBaId1m127yX0yRRHrCFX57/view?usp=sharing)
 
 ---
 
@@ -49,7 +49,7 @@ To check frame times under load, run `flutter run --profile` on a device and pre
 
 ### Tests and coverage
 
-**Line coverage: 99.1%** (2,925 of 2,953 lines, `flutter test --coverage`). To reproduce the HTML report:
+**Line coverage: 99.0%** (`flutter test --coverage`). To reproduce the HTML report:
 
 ```bash
 flutter test --coverage
