@@ -7,7 +7,7 @@ A simulated equity trading app for 10 NSE stocks with:
 3. **Buy/Sell ticket**: market orders against an in-memory wallet, with live LTP, live order value and inline validation. The floating **Trade** button on every tab opens a blank ticket where you pick the stock; tapping a stock row opens it pre-filled (and the stock can still be changed).
 4. **Holdings**: live P&L per position and in aggregate, sortable, with exact totals.
 
-**Test coverage: 99.7% of lines** across unit and widget tests (see [Tests and coverage](#tests-and-coverage)).
+**Test coverage: 99.1% of lines** across unit and widget tests (see [Tests and coverage](#tests-and-coverage)).
 
 > Walkthrough video: _add link here_
 
@@ -48,7 +48,7 @@ The rate can also be changed while the app runs: tap the **LIVE** chip in any ap
 
 ### Tests and coverage
 
-**Line coverage: 99.7%** (`flutter test --coverage`). To reproduce the HTML report:
+**Line coverage: 99.1%** (2,925 of 2,953 lines, `flutter test --coverage`). To reproduce the HTML report:
 
 ```bash
 flutter test --coverage
@@ -61,13 +61,13 @@ The `test/` folder mirrors `lib/`, so the tests for a file sit at the same path:
 * **Domain and data** (`test/core`, `test/features/*/domain`, `test/features/*/data`): money and percent arithmetic, order rules and execution, every use case (with `mocktail` mocks of the repositories), JSON models (including corrupt and old saves), and repositories against in-memory storage.
 * **Presentation** (`test/features/*/presentation`): every bloc and cubit with `bloc_test`, plus widget tests for each page and widget. Page tests run the whole app against a hand-driven feed (`test/support/manual_market_feed.dart`) and in-memory storage.
 * **Flows** (`test/flows`): journeys that cross features, such as placing an order and following it to the confirmation, the Orders tab and Holdings, or managing watchlists end to end.
-* The handful of uncovered lines are the platform storage plugin's own failure branches, which can't be triggered without mocking the plugin, and one defensive code path in the holdings list.
+* Most of the 28 uncovered lines are equality getters (`props`) on value classes that no test compares. The rest are the platform storage plugin's own failure branches (which can't be triggered without mocking the plugin), the unknown-stock failure message, the snackbar shown when a watchlist action is rejected, and one defensive branch in the order ticket bloc.
 
 ---
 
 ## Architecture
 
-Clean Architecture, feature by feature, following the conventions of the team's `kuhoo-student-app`. Each feature has three layers, and dependencies only point inwards:
+Clean Architecture, feature by feature. Each feature has three layers, and dependencies only point inwards:
 
 | Layer | Contains | Depends on |
 |---|---|---|
