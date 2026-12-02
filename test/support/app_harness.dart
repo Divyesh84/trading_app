@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,7 +10,6 @@ import 'package:trading_app/core/injector/injector_instance.dart';
 import 'package:trading_app/core/services/database/key_value_store.dart';
 import 'package:trading_app/core/shared/entities/money.dart';
 import 'package:trading_app/features/market/presentation/widgets/flashing_price.dart';
-import 'package:trading_app/features/settings/presentation/bloc/app_settings_cubit.dart';
 import 'package:trading_app/features/trading/domain/entities/order.dart';
 import 'package:trading_app/features/trading/domain/entities/portfolio.dart';
 import 'package:trading_app/features/trading/domain/repositories/portfolio_repository.dart';
@@ -141,10 +139,6 @@ Future<void> pushTicket(WidgetTester tester, {String? symbol, OrderSide side = O
   unawaited(routerOf(tester).push<void>(OrderTicketPage.route(symbol: symbol, side: side)));
   await tester.pumpAndSettle();
 }
-
-/// The debug-sheet display settings, as the app currently has them.
-AppSettingsState appSettings(WidgetTester tester) =>
-    tester.element(find.byType(MaterialApp)).read<AppSettingsCubit>().state;
 
 Future<void> goToTab(WidgetTester tester, String label) async {
   await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)));

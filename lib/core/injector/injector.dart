@@ -17,7 +17,6 @@ import 'package:trading_app/features/market/domain/usecases/watch_feed_status.da
 import 'package:trading_app/features/market/domain/usecases/watch_quotes.dart';
 import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
 import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
-import 'package:trading_app/features/settings/presentation/bloc/app_settings_cubit.dart';
 import 'package:trading_app/features/settings/presentation/bloc/reset_portfolio_cubit.dart';
 import 'package:trading_app/features/trading/data/datasource/portfolio_local_datasource.dart';
 import 'package:trading_app/features/trading/data/datasource/portfolio_local_datasource_impl.dart';
@@ -173,7 +172,6 @@ void configureDependencies({
     ..registerFactory(HoldingsSortCubit.new)
 
     // Settings
-    ..registerFactory(AppSettingsCubit.new)
     ..registerFactory(() => ResetPortfolioCubit(resetPortfolio: getIt()));
 
   marketFeed.start();

@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trading_app/core/injector/injector_instance.dart';
 import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
 import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
-import 'package:trading_app/features/settings/presentation/bloc/app_settings_cubit.dart';
 import 'package:trading_app/features/trading/presentation/bloc/portfolio_bloc.dart';
 import 'package:trading_app/features/watchlist/presentation/bloc/watchlist_bloc.dart';
 
@@ -41,9 +40,6 @@ class AppBlocProvider extends StatelessWidget {
           lazy: false,
           create: (_) => getIt<PortfolioBloc>()..add(const WatchPortfolioEvent()),
         ),
-        // Read above the router (the performance overlay) and by the
-        // debug sheet.
-        BlocProvider<AppSettingsCubit>(create: (_) => getIt<AppSettingsCubit>()),
       ],
       child: child,
     );

@@ -39,21 +39,6 @@ void main() {
     expect(find.text('LIVE'), findsOneWidget);
   });
 
-  testWidgets('the performance overlay can be switched on and off', (tester) async {
-    await pumpTradingApp(tester);
-    await openFeedSettings(tester);
-
-    await tester.tap(find.text('Performance overlay'));
-    await tester.pumpAndSettle();
-    expect(appSettings(tester).showPerformanceOverlay, isTrue);
-    expect(find.byType(PerformanceOverlay), findsOneWidget);
-
-    await tester.tap(find.text('Performance overlay'));
-    await tester.pumpAndSettle();
-    expect(appSettings(tester).showPerformanceOverlay, isFalse);
-    expect(find.byType(PerformanceOverlay), findsNothing);
-  });
-
   testWidgets('reset account asks first, then restores the starting wallet', (tester) async {
     final app = await pumpTradingApp(tester);
     await app.portfolio.placeMarketOrder(symbol: 'ITC', side: OrderSide.buy, quantity: 10);

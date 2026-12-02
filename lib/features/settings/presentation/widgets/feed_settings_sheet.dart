@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,7 +8,6 @@ import 'package:trading_app/core/theme/numeric_text.dart';
 import 'package:trading_app/core/utils/money_format.dart';
 import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
 import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
-import 'package:trading_app/features/settings/presentation/bloc/app_settings_cubit.dart';
 import 'package:trading_app/features/settings/presentation/bloc/reset_portfolio_cubit.dart';
 import 'package:trading_app/features/trading/domain/entities/portfolio.dart';
 
@@ -21,8 +19,7 @@ Future<void> showFeedSettingsSheet(BuildContext context) => showModalBottomSheet
     );
 
 /// Debug controls for the simulated market: pause/resume, tick rate (with
-/// a measured rate to prove it), the performance overlay, and an account
-/// reset.
+/// a measured rate to prove it), and an account reset.
 class FeedSettingsSheet extends StatefulWidget {
   const FeedSettingsSheet({super.key});
 
@@ -118,21 +115,6 @@ class _FeedSettingsSheetState extends State<FeedSettingsSheet> {
                 '${_formatRate(status.ticksPerSecond ?? 0)} ticks/s across all stocks. '
                 '5/s per stock (50/s overall) and above is the stress range.',
                 style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-            ],
-            if (!kIsWeb) ...[
-              const SizedBox(height: 8),
-              BlocBuilder<AppSettingsCubit, AppSettingsState>(
-                builder: (context, settings) => SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Performance overlay'),
-                  subtitle: const Text('Frame timing graphs for checking jank under load'),
-                  value: settings.showPerformanceOverlay,
-                  onChanged: (show) {
-                    final cubit = context.read<AppSettingsCubit>();
-                    show ? cubit.showPerformanceOverlay() : cubit.hidePerformanceOverlay();
-                  },
-                ),
               ),
             ],
             const Divider(height: 24),

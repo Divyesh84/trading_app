@@ -43,8 +43,9 @@ The rate can also be changed while the app runs: tap the **LIVE** chip in any ap
 |---|---|
 | Live prices on/off | Simulates a stalled feed. Orders are refused while paused. |
 | Tick rate 0.5 to 50 per stock | 5/s per stock = 50 ticks/s overall (the stress level in the brief); 50/s per stock = 500 ticks/s. Shows the measured rate. |
-| Performance overlay | Frame-time graphs, to check for jank under load (not on web). |
 | Reset account | Wallet back to ₹10,00,000; clears holdings and orders. |
+
+To check frame times under load, run `flutter run --profile` on a device and press `P` for Flutter's performance overlay.
 
 ### Tests and coverage
 
@@ -193,7 +194,7 @@ The model runs in `double` internally, but what leaves the feed is always an exa
 | P&L updates without re-rendering the list | rows select their own quote; the list re-sorts only when the order changes | `holdings_page_test` |
 | Sort order follows prices (loss → gain reorders) | `HoldingsSort`, `HoldingsSortCubit`, `HoldingsList` | `holdings_sort_test`, `holdings_page_test` |
 | Summary equals sum of rows | `PortfolioSummary` over the same displayed quotes | `portfolio_summary_test`, `holdings_page_test` |
-| All 10 held, still smooth | same per-row binding; keyed rows + `findChildIndexCallback` keep state across re-sorts | (perf overlay in debug sheet) |
+| All 10 held, still smooth | same per-row binding; keyed rows + `findChildIndexCallback` keep state across re-sorts | (manual: `flutter run --profile`, press `P`) |
 
 ## UI notes for dense data
 

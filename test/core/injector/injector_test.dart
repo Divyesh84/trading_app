@@ -9,7 +9,6 @@ import 'package:trading_app/features/market/data/datasource/mock_market_feed_dat
 import 'package:trading_app/features/market/domain/repositories/market_repository.dart';
 import 'package:trading_app/features/market/presentation/bloc/market_feed_cubit.dart';
 import 'package:trading_app/features/market/presentation/bloc/quotes_bloc.dart';
-import 'package:trading_app/features/settings/presentation/bloc/app_settings_cubit.dart';
 import 'package:trading_app/features/settings/presentation/bloc/reset_portfolio_cubit.dart';
 import 'package:trading_app/features/trading/domain/entities/portfolio.dart';
 import 'package:trading_app/features/trading/domain/repositories/portfolio_repository.dart';
@@ -52,7 +51,6 @@ void main() {
     expect(getIt<PortfolioBloc>().state, Portfolio.initial());
     expect(getIt<HoldingsSortCubit>(), isNot(same(getIt<HoldingsSortCubit>())));
     expect(getIt<ResetPortfolioCubit>().state, const ResetPortfolioIdle());
-    expect(getIt<AppSettingsCubit>().state, const AppSettingsState());
 
     final ticket = getIt<OrderTicketBloc>(param1: const OrderTicketParam(symbol: 'TCS'));
     expect(ticket.state.symbol, 'TCS');
