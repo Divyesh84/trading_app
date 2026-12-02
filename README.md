@@ -9,7 +9,7 @@ A simulated equity trading app for 10 NSE stocks with:
 
 **Test coverage: 99.0% of lines** across unit and widget tests (see [Tests and coverage](#tests-and-coverage)).
 
-> **Walkthrough video:** [watch it on Google Drive](https://drive.google.com/file/d/1upzko94QuEBaId1m127yX0yRRHrCFX57/view?usp=sharing)
+> **Walkthrough video:** [watch it on Google Drive](https://drive.google.com/file/d/1vPOfrQZAQhjpdXbQFP4QiyBxrSiTBn6a/view?usp=sharing)
 
 ---
 
